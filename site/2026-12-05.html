@@ -1,0 +1,5312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Tracker - 2026-12-05</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: #333; background: #fafafa; }
+
+  .layout { display: flex; max-width: 1200px; margin: 0 auto; }
+
+  /* Sidebar */
+  .sidebar { width: 220px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+             padding: 20px 16px; border-right: 1px solid #e0e0e0; background: #fff; flex-shrink: 0; }
+  .sidebar h3 { font-size: 0.85em; color: #666; text-transform: uppercase; letter-spacing: 0.5px;
+                margin-bottom: 12px; }
+  .sidebar-nav { list-style: none; }
+  .sidebar-nav li { margin-bottom: 4px; }
+  .sidebar-nav a { display: block; padding: 6px 10px; border-radius: 6px; color: #333;
+                   text-decoration: none; font-size: 0.9em; transition: background 0.15s; }
+  .sidebar-nav a:hover { background: #e8f0fe; }
+  .sidebar-nav a.active { background: #4a90d9; color: #fff; }
+  .sidebar-nav .nav-count { float: right; color: #999; font-size: 0.8em; }
+  .sidebar-nav a.active .nav-count { color: rgba(255,255,255,0.8); }
+  .sidebar-back { display: block; margin-bottom: 20px; color: #4a90d9; text-decoration: none;
+                  font-size: 0.9em; }
+  .sidebar-meta { font-size: 0.8em; color: #999; margin-top: 16px; padding-top: 12px;
+                  border-top: 1px solid #eee; }
+
+  /* Main content */
+  .main { flex: 1; min-width: 0; padding: 24px 32px; }
+
+  h1 { margin-bottom: 8px; font-size: 1.6em; }
+  .meta { color: #666; margin-bottom: 24px; }
+
+  /* Summary section */
+  .summary-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px;
+                     padding: 20px 24px; margin-bottom: 28px;
+                     border-left: 4px solid #667eea; }
+  .summary-section h2 { font-size: 1em; color: #667eea; margin-bottom: 12px;
+                         font-weight: 600; letter-spacing: 0.5px; }
+  .summary-section p { margin: 0; line-height: 1.8; color: #444; font-size: 0.92em; }
+  .summary-section strong { color: #2c3e50; }
+
+  /* Category sections */
+  .category { margin-bottom: 32px; }
+  .category h2 { border-bottom: 2px solid #4a90d9; padding-bottom: 6px; margin-bottom: 16px;
+                 color: #2c3e50; font-size: 1.2em; }
+  .paper { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px;
+           margin-bottom: 12px; }
+  .paper-title { font-size: 1.05em; font-weight: 600; }
+  .paper-title a { color: #1a0dab; text-decoration: none; }
+  .paper-title a:hover { text-decoration: underline; }
+  .score { display: inline-block; background: #4a90d9; color: #fff; border-radius: 4px;
+           padding: 2px 8px; font-size: 0.85em; margin-left: 8px; }
+  .subscores { color: #888; font-size: 0.8em; margin-left: 6px; }
+  .paper .summary { margin: 8px 0; color: #444; line-height: 1.6; }
+  .tags { margin-top: 6px; }
+  .tag { display: inline-block; background: #e8f0fe; color: #1967d2; border-radius: 3px;
+         padding: 2px 8px; font-size: 0.8em; margin-right: 4px; margin-bottom: 4px; }
+  .authors { font-size: 0.85em; color: #888; margin-top: 4px; }
+  .author-names { line-height: 1.6; }
+  .author-affiliations { margin-top: 3px; }
+  .affil-badge { display: inline-block; background: #e8eaf6; color: #283593; border-radius: 4px;
+                 padding: 3px 10px; font-size: 0.88em; margin-right: 6px; margin-bottom: 4px;
+                 font-weight: 500; letter-spacing: 0.2px; }
+  .h-index { display: inline-block; background: #e8f5e9; color: #2e7d32; border-radius: 3px;
+             padding: 1px 6px; font-size: 0.75em; margin-left: 2px; font-weight: 600; }
+  .h-badge { display: inline-block; background: #fff3e0; color: #e65100; border-radius: 4px;
+             padding: 2px 6px; font-size: 0.8em; margin-left: 8px; }
+  .venue { display: inline-block; background: #f3e5f5; color: #7b1fa2; border-radius: 3px;
+           padding: 2px 8px; font-size: 0.8em; margin-left: 8px; }
+  .citation-badge { display: inline-block; background: #e3f2fd; color: #1565c0; border-radius: 3px;
+                    padding: 2px 8px; font-size: 0.8em; margin-left: 4px; }
+  .tldr { font-size: 0.88em; color: #555; margin: 4px 0; font-style: italic; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none;
+               border-bottom: 1px solid #e0e0e0; padding: 12px 16px; }
+    .sidebar-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sidebar-nav li { margin-bottom: 0; }
+    .main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <a href="index.html" class="sidebar-back">&larr; 返回索引</a>
+  <h3>分类导航</h3>
+  <ul class="sidebar-nav">
+    
+    <li><a href="#summary">今日热点</a></li>
+    
+    
+    <li><a href="#cat-1" data-cat="1">视频算法 <span class="nav-count">15</span></a></li>
+    
+    <li><a href="#cat-2" data-cat="2">图像生成 <span class="nav-count">17</span></a></li>
+    
+    <li><a href="#cat-3" data-cat="3">多模态大模型 <span class="nav-count">17</span></a></li>
+    
+    <li><a href="#cat-4" data-cat="4">AI Agent <span class="nav-count">35</span></a></li>
+    
+    <li><a href="#cat-5" data-cat="5">底层视觉 <span class="nav-count">3</span></a></li>
+    
+  </ul>
+  <div class="sidebar-meta">
+    2026-12-05<br>共 87 篇
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+  <h1>Paper Tracker</h1>
+  <p class="meta">2026-12-05 &middot; 87 papers</p>
+
+  
+  <section class="summary-section" id="summary">
+    <h2>今日热点总结</h2>
+    <p>底层视觉：轻量Mamba/状态空间模型主导超分，去模糊转向无监督域自适应伪标签自筛选，低光增强以多目标Pareto优化服务下游检测。关键词：Mamba、域自适应、Pareto。</p>
+<p>视频算法：实时交互视频生成（MoE）与单步蒸馏加速成主线，免训练token稀疏/缓存提升效率，世界模型聚焦持久记忆与物理可靠性，评测揭示物理指标"不活动捷径"。关键词：实时、蒸馏、世界模型、加速。</p>
+<p>图像生成：单步/少步生成与扩散蒸馏持续突破，统一生成-编辑模型（MoE后训练）兴起，RL与奖励后训练强化文本渲染与指令遵循，CFG解耦、概念擦除与水印安全评测受关注。</p>
+<p>多模态大模型：幻觉检测与评测反思升温（视频理解捷径、推理增益被质疑），视觉token压缩与高效推理普及，多模态思维链融合潜变量推理，检索增强知识型视频QA。</p>
+<p>AI Agent：智能体安全（提示注入、工具投毒、MCP越权）与长时程基准（职场、游戏、城市模拟）密集涌现，RL后训练+自反思记忆驱动科研、编码、GUI智能体落地。</p>
+<p>跨领域趋势：免训练与蒸馏加速、RL/奖励后训练、以及对评测可靠性的反思（揭露捷径与伪指标）横贯各方向，效率与可信并重。</p>
+  </section>
+  
+
+  
+  <div class="category" id="cat-1">
+    <h2>视频算法 (15)</h2>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05429v1" target="_blank">Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming</a>
+        <span class="score">88</span>
+        <span class="subscores">相关 38 · 新颖 25 · 质量 25</span>
+        
+        
+      </div>
+      
+      <div class="summary">发布 Vidu S3 模型家族（Avatar/Editing/Game），基于大规模 MoE 主干在消费级 GPU 上实时生成 1080p 视频，支持语音驱动角色交互、流式视频编辑与代码驱动可玩游戏世界，并支持双目立体视图，在 S3-Bench 上多项任务取得最高分。</div>
+      <div class="tags">
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">real-time</span>
+        
+        <span class="tag">video editing</span>
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">MoE</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jintao Zhang <span class="h-index">h=21</span>, Kai Jiang <span class="h-index">h=11</span>, Jintao Chen <span class="h-index">h=11</span>, Deyuan Liu <span class="h-index">h=2</span>, Yaole Wang <span class="h-index">h=3</span>, Xu Wang, Jungang Li, Zinan Guo, Qi Jia, Kunyan Dai, Xiaohang Wang, Yangshuai Liu, Haopeng Jin, Jingjiang Zhou, Zikun Dai, Zhanqiang Zhang, Huimei Wu, Shuyue Xiong, Baijun Song, Xuanyi Liu, Siyu Tao, Haoxu Wang, Ran Li, Dechuang Chen, Yuji Wang, Mang Ning, Chengyang Ye, Lei Zhao, Min Zhao, Hongzhou Zhu, Hengkai Tan, Zeyuan Wang, Chendong Xiang, Kaiwen Zheng, Zhijie Deng, Fan Bao, Jianfei Chen, Jun Zhu
+            <span class="h-badge">max h=21</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Jun Zhu‡Affiliation:Tsinghua University, Shengshu TechnologyOpen-source Model:Code (GitHub)Weights (Hugging Face)Try it:https://vidu.com/vidu-stream</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06298v1" target="_blank">DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator</a>
+        <span class="score">83</span>
+        <span class="subscores">相关 36 · 新颖 24 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">DDMD-V is presented, to the authors' knowledge the first one-step distillation framework for uniform discrete diffusion video generation, using student-induced intermediate states along the teacher's metric-dependent corruption path, providing a promising path toward low-latency generative video models.</div>
+      <div class="summary">提出 DDMD-V，首个面向均匀离散扩散视频生成的单步蒸馏框架，通过 on-policy 分布匹配与 FSQ 嵌入空间时空对抗正则，将 URSA-1.7B 蒸馏为单前向生成 49 帧视频的学生模型，VBench 达 82.25（教师 81.75），实现 77.7 倍加速与 50+ FPS 吞吐。</div>
+      <div class="tags">
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">discrete diffusion</span>
+        
+        <span class="tag">one-step distillation</span>
+        
+        <span class="tag">acceleration</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jinbin Bai, Yuanzhi Zhu <span class="h-index">h=6</span>, Zheng Lu <span class="h-index">h=0</span>, Aosong Feng <span class="h-index">h=22</span>, Zijian Zhou <span class="h-index">h=7</span>, Jason Li, Ming-Hsuan Yang
+            <span class="h-badge">max h=22</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Ming-Hsuan YangAffiliation:National University of Singapore,</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05906v1" target="_blank">More Than One Way to Crack an Egg: Manner-Conditioned Egocentric Video Generation of Everyday Actions</a>
+        <span class="score">82</span>
+        <span class="subscores">相关 36 · 新颖 25 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work introduces manner-conditioned generation, the task of envisaging an action in a desired manner within a given scene within a given scene, and discovers manners in unscripted egocentric videos, where people act as they habitually would.</div>
+      <div class="summary">提出「方式」（manner）条件化第一人称视频生成任务，从 HD-EPIC 无脚本视频中自动挖掘 610 种动作方式，并用 manner inversion 在冻结视频生成器上学习少量文本空间 token（在高噪声阶段施加），方式准确率达 0.56，超过运动迁移（0.44）和文本提示（0.38）。</div>
+      <div class="tags">
+        
+        <span class="tag">egocentric video</span>
+        
+        <span class="tag">controllable generation</span>
+        
+        <span class="tag">video diffusion</span>
+        
+        <span class="tag">inversion</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Prajwal Gatti <span class="h-index">h=3</span>, Simon Jenni <span class="h-index">h=4</span>, Fabian Caba Heilbron <span class="h-index">h=22</span>, Dima Damen <span class="h-index">h=46</span>
+            <span class="h-badge">max h=46</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Prajwal GattiAffiliation:University of Bristol</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04759v1" target="_blank">Nostos: Towards Place Permanence in Interactive World Generation</a>
+        <span class="score">82</span>
+        <span class="subscores">相关 34 · 新颖 25 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">Nostos is presented, a view-aligned projective memory for streaming video diffusion transformers (DiTs) that adds only 0.115% trainable parameters without modifying the backbone or its KV cache, and outperforms Matrix-Game 3.5, Memorizon, and SANA-WM in revisit fidelity, even when they receive the initial frame on text-only prompts, and generalizes to single-image-initialized worlds.</div>
+      <div class="summary">提出 Nostos，面向流式视频 DiT 的视图对齐投影记忆，仅增加 0.115% 可训练参数即可在用户回访旧视角时保持场景持久性，通过 3D 视锥检索、像素空间 warp 与静态先验 Null-slot 交叉注意力，将回访背景 PSNR 从 10.78 提升至 16.46 dB 并超越多个流式世界模型。</div>
+      <div class="tags">
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">video diffusion</span>
+        
+        <span class="tag">memory</span>
+        
+        <span class="tag">streaming</span>
+        
+        <span class="tag">spatial consistency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Guoxi Huang <span class="h-index">h=6</span>
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">School of Computer Science and Digital Technologies, Aston University, Birmingham, B4 7ET, United Kingdom</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06310v1" target="_blank">Divide and Accelerate: Exploiting Source-Target Asymmetry for Efficient Video Editing</a>
+        <span class="score">81</span>
+        <span class="subscores">相关 36 · 新颖 23 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">DnA is introduced, a training-free, role-aware acceleration framework that independently optimizes feature caching and temporal token reduction for source and target tokens under a given compute budget.</div>
+      <div class="summary">发现视频编辑中源 token 与目标 token 存在稳定计算不对称性（源特征冗余更高），据此提出免训练的角色感知加速框架 DnA，独立优化缓存与时序 token 削减，在 FLOPs 高达 10 倍加速下保持编辑视觉保真度并改善质量-计算权衡。</div>
+      <div class="tags">
+        
+        <span class="tag">video editing</span>
+        
+        <span class="tag">acceleration</span>
+        
+        <span class="tag">token reduction</span>
+        
+        <span class="tag">feature caching</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Hao Phung <span class="h-index">h=7</span>, Matan Levy <span class="h-index">h=8</span>, Kfir Aberman <span class="h-index">h=32</span>, Hadar Averbuch-Elor <span class="h-index">h=22</span>
+            <span class="h-badge">max h=32</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Hao Phung††thanks:Correspondence:htp26@cornell.eduAffiliation:Cornell University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05986v1" target="_blank">ABot-World-0.5: Reliable Physical Intelligence via Scaling</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 35 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">ABot-World-0.5 is presented, pairing Iris-5B for action-conditioned video with Halo-30B for native audiovisual generation, to establish how physical intelligence scales with interaction data and model capacity and chart a full-stack path toward Reliable Physical Intelligence in worlds where users can anticipate the effects of every action.</div>
+      <div class="summary">提出 ABot-World-0.5 交互式世界模型家族（Iris-5B 与 Halo-30B），围绕因果链构建物理智能，通过 PhysTracer、EventAlign 与物理引导递归自改进扩展交互数据，将数据从 150K 扩到 1.2M 使物理可靠性翻倍，并以少步因果蒸馏实现 720p/24FPS 音视频流式生成。</div>
+      <div class="tags">
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">physical intelligence</span>
+        
+        <span class="tag">audiovisual generation</span>
+        
+        <span class="tag">scaling</span>
+        
+        <span class="tag">causality</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Fan Jiang <span class="h-index">h=9</span>, Zhaoxu Sun <span class="h-index">h=5</span>, Mengchao Wang <span class="h-index">h=5</span>, Ziyu Zhu <span class="h-index">h=8</span>, Chiyu Wang <span class="h-index">h=5</span>, Yunpeng Zhang <span class="h-index">h=35</span>, Xue Zheng <span class="h-index">h=22</span>, Wenlin Liu <span class="h-index">h=36</span>, Yun Wang <span class="h-index">h=90</span>, Junfeng Ni <span class="h-index">h=15</span>, Mingju Gao <span class="h-index">h=11</span>, Hongyu Pan <span class="h-index">h=37</span>, Yilun Chen <span class="h-index">h=19</span>, Zhongxu Sun <span class="h-index">h=4</span>, Yandan Yang <span class="h-index">h=36</span>, Fei Yu <span class="h-index">h=78</span>, Zengye Ge <span class="h-index">h=3</span>, Mingchao Sun <span class="h-index">h=14</span>, Yu Liu <span class="h-index">h=112</span>, Yongchang Zhang <span class="h-index">h=60</span>, Zhicheng Liu <span class="h-index">h=40</span>, Zhe Gao <span class="h-index">h=37</span>, Tingbing Xu, Jiacheng Sui <span class="h-index">h=4</span>, Junnan Lai, Nianfei Fan <span class="h-index">h=3</span>, Shufeng Liu <span class="h-index">h=44</span>, Yuan Liu <span class="h-index">h=73</span>, Fei Lu <span class="h-index">h=42</span>, Mu Xu <span class="h-index">h=24</span>, Ning Guo <span class="h-index">h=41</span>
+            <span class="h-badge">max h=112</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">University of Nevada, Reno</span><span class="affil-badge">Harbin Institute of Technology</span><span class="affil-badge">University of Shanghai for Science and Technology</span><span class="affil-badge">Beijing Institute of Technology</span><span class="affil-badge">North University of China</span><span class="affil-badge">Chengde Medical University</span><span class="affil-badge">Lawrence Livermore National Laboratory</span><span class="affil-badge">Chinese Academy of Sciences</span><span class="affil-badge">Griffith University</span><span class="affil-badge">Wenzhou University</span><span class="affil-badge">Shihezi University</span><span class="affil-badge">Xi'an University of Science and Technology</span><span class="affil-badge">Chinese University of Hong Kong</span><span class="affil-badge">Guangxi University</span><span class="affil-badge">National Institutes of Health</span><span class="affil-badge">Zhejiang A & F University</span><span class="affil-badge">UMR Botanique et Modélisation de l’Architecture des Plantes et des végétations</span><span class="affil-badge">Tianjin University</span><span class="affil-badge">Qilu University of Technology</span><span class="affil-badge">Beijing University of Posts and Telecommunications</span><span class="affil-badge">Sinopec (China)</span><span class="affil-badge">University of Science and Technology of China</span><span class="affil-badge">Shanghai Jiao Tong University</span><span class="affil-badge">Yantai University</span><span class="affil-badge">Hunan University</span><span class="affil-badge">Lehigh University</span><span class="affil-badge">Nanjing First Hospital</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05419v1" target="_blank">InterPlay: Bridging Physical Simulation and Flexible Video Generation</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 34 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">InterPlay is presented, a training-free framework that bridges the gap between physical accuracy and generative flexibility by letting an agent balance the dynamics between a simulator and a video model and achieves state-of-the-art performance compared to recent video generation models and other simulation-grounded pipelines.</div>
+      <div class="summary">提出免训练框架 InterPlay，由 VLM 智能体决定场景中哪些部分交给物理仿真器控制、哪些由视频模型补全，通过两阶段条件化将仿真轨迹锚定到冻结视频模型，在 Morpheus 与新基准 InterBench 上将 MiniMax-H3 分数从 0.750 提升至 0.811 并取得 SOTA。</div>
+      <div class="tags">
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">physics simulation</span>
+        
+        <span class="tag">VLM agent</span>
+        
+        <span class="tag">training-free</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            León Begiristain <span class="h-index">h=2</span>, Adam Kortylewski <span class="h-index">h=32</span>
+            <span class="h-badge">max h=32</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Adam KortylewskiAffiliation:University of Freiburg, Germany</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05175v1" target="_blank">AwakenWM: Scaling Video World Models by Eliciting Broad Visual Dynamics</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 35 · 新颖 23 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">The AwakenWM is proposed, which combines the Broad-to-Precise (B2P) training framework with a World-Oriented Agentic Data Engine (W-ADE) to scale up video world model training by awakening and transferring the broad visual dynamics knowledge from general-purpose models.</div>
+      <div class="summary">提出 AwakenWM，结合「广到精」（B2P）训练框架与世界导向智能体数据引擎（W-ADE），从通用视频生成模型唤醒并迁移广泛视觉动态知识，仅用 780 小时视频即在 WBench 上达到竞争性能，数据效率为 SolarWM 的 2.8 倍。</div>
+      <div class="tags">
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">data engine</span>
+        
+        <span class="tag">agentic</span>
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">scaling</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Shuyu Wang <span class="h-index">h=2</span>, Bin Chen <span class="h-index">h=14</span>, Jiahao Zhan <span class="h-index">h=5</span>, Xuanyu Zhang <span class="h-index">h=16</span>, Shijie Zhao <span class="h-index">h=7</span>, Jian Zhang
+            <span class="h-badge">max h=16</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Shuyu WangAffiliation:Peking University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05037v1" target="_blank">CoLE: Coordinated Learning and Evolution of Acceleration Policies for Video Diffusion</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 34 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work introduces CoLE (Coordinated Learning and Evolution), a two-stage framework that pairs sample-adaptive policy learning with trajectory-level program evolution, and uses an offline LLM agent to evolve a coordinating conditional rule program.</div>
+      <div class="summary">提出 CoLE 两阶段视频扩散加速框架，先训练共享状态条件基控制器，再用离线 LLM 智能体演化协调条件规则程序，联合优化分辨率调度、稀疏注意力与预测复用，在 Wan2.1 上实现 5.91-6.59 倍端到端加速且 VBench 几乎无损，并可迁移到 CogVideoX 等模型。</div>
+      <div class="tags">
+        
+        <span class="tag">video diffusion</span>
+        
+        <span class="tag">acceleration</span>
+        
+        <span class="tag">LLM agent</span>
+        
+        <span class="tag">policy optimization</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Houze Zhu <span class="h-index">h=0</span>, Yuan Zhang <span class="h-index">h=0</span>, Tao Huang <span class="h-index">h=6</span>
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Huazhong University of Science and Technology</span><span class="affil-badge">Brock University</span><span class="affil-badge">University of Illinois Chicago</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05501v1" target="_blank">RadGB: Joint Radar-RGB Driving Video Generation, Rain or Shine</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 30 · 新颖 26 · 质量 21</span>
+        
+        <span class="citation-badge">1 citations</span>
+      </div>
+      <div class="tldr">RadGB is presented, to the knowledge the first generative model of joint camera and radar sequences, and it is found that video pretraining transfers to radar, which the model never saw, halving the Doppler error compared with random initialization.</div>
+      <div class="summary">提出 RadGB，首个联合摄像头-雷达驾驶视频生成模型，支持从 3D 框、自车轨迹、文本与相机帧任意组合指定场景，发现视频预训练可迁移到雷达域使多普勒误差减半，在低能见度下检测器保留 70-84% 真实数据 mAP（基线仅 29-52%），并可提升融合检测 3.6 mAP。</div>
+      <div class="tags">
+        
+        <span class="tag">driving video</span>
+        
+        <span class="tag">radar</span>
+        
+        <span class="tag">multimodal generation</span>
+        
+        <span class="tag">autonomous driving</span>
+        
+        <span class="tag">simulation</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Merav Keidar <span class="h-index">h=1</span>, Tzofi Klinghoffer <span class="h-index">h=10</span>, Tomer Borreda <span class="h-index">h=1</span>, Or Litany <span class="h-index">h=39</span>
+            <span class="h-badge">max h=39</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Technion</span><span class="affil-badge">MIT</span><span class="affil-badge">Technion; NVIDIA</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05086v1" target="_blank">Seoul World Model 2: Agentic Simulation of a Real City from Ground to Sky</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 32 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">Seoul World Model 2 (SWM2), an agentic world simulator that makes decisions from a natural-language query and observes the city from street level to aerial views, achieves the best simulation performance among the evaluated video world models and video editing models.</div>
+      <div class="summary">提出 Seoul World Model 2（SWM2）智能体式真实城市世界模拟器，可从自然语言查询推导场景约束并规划从地面到空中视角的相机路线，联合训练地面与航拍视频，将街道级 FVD 降低 27.3%、航拍相机误差降低 65.9%，在所评测世界模型中模拟性能最佳。</div>
+      <div class="tags">
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">agentic simulation</span>
+        
+        <span class="tag">digital twin</span>
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">multiscale</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Geon Yeong Park <span class="h-index">h=12</span>, Gayoung Lee <span class="h-index">h=6</span>, Jungho Lee <span class="h-index">h=9</span>, Minhyeok Heo <span class="h-index">h=5</span>, Minkyung Kwon <span class="h-index">h=2</span>, Hyunwook Choi, Junho Kim, Jong Chul Ye, Sujung Kim, Jin-Hwa Kim
+            <span class="h-badge">max h=12</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Jin-Hwa KimAffiliation:KAIST AI NAVER AI Lab NAVER LABS SNU AIISProject page:https://seoul-world-model-2.github.io</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04959v1" target="_blank">What to Cache for Consistent Autoregressive Video Generation</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 34 · 新颖 22 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">SedimentKV maintains a bounded KV cache online during unknown-length video rollouts, preserving broad coverage of middle history while favoring earlier visual references with less accumulated drift, and is proposed, a training-free, content-agnostic KV-cache policy.</div>
+      <div class="summary">通过实证分析发现中间 KV 缓存对自回归视频生成的长程一致性至关重要，其注意力分布广泛且相似度选史会放大漂移，据此提出免训练的 SedimentKV 缓存策略，在长达 240 秒的视频生成中持续改善长时一致性且不损画质与指令遵循。</div>
+      <div class="tags">
+        
+        <span class="tag">autoregressive video</span>
+        
+        <span class="tag">KV cache</span>
+        
+        <span class="tag">long video</span>
+        
+        <span class="tag">consistency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yishan Huang <span class="h-index">h=2</span>, Xiaoxi Liang <span class="h-index">h=0</span>, Haonan An <span class="h-index">h=8</span>, Jiasheng Zhang <span class="h-index">h=12</span>, Renlong Chen <span class="h-index">h=0</span>
+            <span class="h-badge">max h=12</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">National Sun Yat-sen University</span><span class="affil-badge">Peking University</span><span class="affil-badge">City University of Hong Kong</span><span class="affil-badge">Yale University</span><span class="affil-badge">First Affiliated Hospital of Fujian Medical University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05158v1" target="_blank">Semantic Token Ordering for Faithful Video Diffusion Acceleration</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 33 · 新颖 22 · 质量 19</span>
+        
+        
+      </div>
+      <div class="tldr">SemCurve is introduced, which decouples semantic grouping from execution by ordering post-RoPE queries and keys along 1D semantic curves and shares pass-averaged semantic curves and unites per-pass page selections to mitigates error amplification without dropping pass-specific pages.</div>
+      <div class="summary">提出 SemCurve，通过最小生成树遍历与簇内排序将 post-RoPE 查询/键沿一维语义曲线排序，实现免训练语义感知稀疏注意力，在 720p HunyuanVideo 上以 1.69 倍加速达到 36.90dB，比最强基线 PSNR 提升 0.48-1.76dB。</div>
+      <div class="tags">
+        
+        <span class="tag">video diffusion</span>
+        
+        <span class="tag">sparse attention</span>
+        
+        <span class="tag">acceleration</span>
+        
+        <span class="tag">semantic grouping</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Qinfeng Xiao <span class="h-index">h=1</span>, Chenhan Jiang <span class="h-index">h=14</span>, Hui Liu <span class="h-index">h=0</span>, Bo Yang <span class="h-index">h=5</span>, Kit-lun Yick, Fabio Poiesi, Guofeng Mei
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Qinfeng XiaoAffiliation:Hong Kong Polytechnic University, HK SAREmail:qin-feng.xiao@connect.polyu.hk</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04640v1" target="_blank">The Inactivity Shortcut: Improving Physics Rewards and Metrics in Inference-Time Scaling for Video Generation</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 31 · 新颖 23 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">The Motion-Texture Reward (MTR), a training-free rule that screens candidates for motion and texture before ranking them with WMReward, is proposed, a training-free rule that screens candidates for motion and texture before ranking them with WMReward.</div>
+      <div class="summary">揭示物理引导推理时扩展中的「不活动捷径」偏差——运动少的视频在 PhysicsIQ 与 WMReward 上得分更高但并非更合理，提出修正指标 PhysicsIQ* 与免训练 Motion-Texture Reward（MTR）筛选策略，在三个生成器上取得最高 PhysicsIQ* 分数并可零调参迁移到 VideoPhy。</div>
+      <div class="tags">
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">reward model</span>
+        
+        <span class="tag">evaluation</span>
+        
+        <span class="tag">physics</span>
+        
+        <span class="tag">inference-time scaling</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Hebao Zhu <span class="h-index">h=1</span>, Xun Lyu <span class="h-index">h=2</span>, Pu Ren <span class="h-index">h=6</span>, Dongxia Wu <span class="h-index">h=9</span>
+            <span class="h-badge">max h=9</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Hebao ZhuAffiliation:Mohamed bin Zayed University of Artificial Intelligence</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05088v1" target="_blank">EgoWearGen: Egocentric Video Generation for Diverse Wearable Cameras from Third-Person Videos</a>
+        <span class="score">73</span>
+        <span class="subscores">相关 31 · 新颖 22 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">EgoWearGen is presented, a framework that converts third-person videos into egocentric videos conditioned on explicit target camera poses and introduced Cross-View Predictive Embedding (CVPE), which combines the exocentric video with the render to predict a dense semantic representation of the target view.</div>
+      <div class="summary">提出 EgoWearGen，将第三人称视频转换为六种可穿戴相机位（头、脸、胸、腕）的第一人称视频，通过 Plücker 相机嵌入与跨视图预测嵌入（CVPE）在特征空间预测目标视图语义表示，在视频质量与相机准确性上超越 SOTA，并支持野外无标注视频。</div>
+      <div class="tags">
+        
+        <span class="tag">egocentric video</span>
+        
+        <span class="tag">video generation</span>
+        
+        <span class="tag">viewpoint transfer</span>
+        
+        <span class="tag">camera pose</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Gen Li <span class="h-index">h=6</span>, Jian Wang <span class="h-index">h=5</span>, Chengan He <span class="h-index">h=1</span>, Taein Kwon <span class="h-index">h=8</span>, Federica Bogo <span class="h-index">h=21</span>, Siyu Tang, Javier Romero
+            <span class="h-badge">max h=21</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Jian WangAffiliation:ETH Zurich  Metahttps://egoweargen.github.io/</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+  </div>
+  
+  <div class="category" id="cat-2">
+    <h2>图像生成 (17)</h2>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06311v1" target="_blank">Sphere Encoders for One-Step Text-to-Image Generation</a>
+        <span class="score">86</span>
+        <span class="subscores">相关 37 · 新颖 26 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">A new self-compression loss is introduced that trains the one-step prediction to match the model's current few-step generation from the same starting point, resulting in single-pass images that match the quality of a more expensive multi-step pipeline.</div>
+      <div class="summary">将球面编码器（sphere encoder）扩展到文生图，提出自压缩损失使单步预测匹配自身少步生成，从零训练单前向即达 GenEval 0.82（无引导），并在冻结视觉编码器稠密隐空间中实现零样本编辑（删除/移动/缩放/属性移动）及一步修复、扩图与空间控制。</div>
+      <div class="tags">
+        
+        <span class="tag">text-to-image</span>
+        
+        <span class="tag">one-step generation</span>
+        
+        <span class="tag">sphere encoder</span>
+        
+        <span class="tag">image editing</span>
+        
+        <span class="tag">latent space</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Ruchit Rawal <span class="h-index">h=7</span>, Menglin Jia <span class="h-index">h=3</span>, Kaiyu Yue <span class="h-index">h=8</span>, Tom Goldstein <span class="h-index">h=88</span>
+            <span class="h-badge">max h=88</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Affiliation:University of Maryland  Metahttps://sphere-encoder.github.io/t2i</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06315v1" target="_blank">ControlEarth: Controllable Ultra-High-Resolution Image Generation for Earth Observation</a>
+        <span class="score">83</span>
+        <span class="subscores">相关 37 · 新颖 23 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">ControlEarth is introduced, a framework for direct 4K EO image generation guided by semantic layouts, injecting regional category prompts and structural conditions into a pretrained multimodal flow-matching Transformer, establishing controllable 4K synthesis as an effective data augmentation resource for Earth observation.</div>
+      <div class="summary">提出ControlEarth框架，通过语义布局引导直接生成4096×4096遥感图像，设计记忆高效区域混合注意力（MERHA）解决空间条件注入与注意力显存瓶颈，并构建16万张ControlEarth-4K数据集，在12项生成指标中10项最优，合成数据按4倍比例加入训练可全面提升六类下游任务与四个域迁移方向的分割效果。</div>
+      <div class="tags">
+        
+        <span class="tag">可控生成</span>
+        
+        <span class="tag">超高清生成</span>
+        
+        <span class="tag">遥感</span>
+        
+        <span class="tag">扩散模型</span>
+        
+        <span class="tag">注意力机制</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Ziqi Ye <span class="h-index">h=4</span>, Zepeng Xin <span class="h-index">h=4</span>, Zhen Zou <span class="h-index">h=0</span>, Danfeng Li <span class="h-index">h=0</span>, Ziyang Gong <span class="h-index">h=6</span>, Hongruixuan Chen, Di Wang, Xiaoxing Hu, Dongshuo Yin, Zhihang Zhong, Yue Zhou, Xiangyong Cao, Xue Yang, Yansheng Li, Haifeng Li, Feng Xu, Haipeng Wang, Junchi Yan
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Junchi Yan††thanks:This work was supported by VisionXLab at Shanghai Jiao Tong University and the Shanghai Innovation Institute with data and computing resources.Corresponding author: Xue Yang (yangxue-2019-sjtu@sjtu.edu.cn).</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05807v1" target="_blank">Lens-MoRE: Unified Image Generation and Editing with Sparse-to-Dense Post-Training</a>
+        <span class="score">83</span>
+        <span class="subscores">相关 38 · 新颖 23 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">Lens-MoRE, a 4B model for unified text-to-image (T2I) generation and instruction-based editing within a single model, is presented and a unified post-training framework combining mixture-of-experts negative-aware fine-tuning (MoE-NFT) and MoE-guided on-policy distillation (MoRE-OPD) is proposed.</div>
+      <div class="summary">提出 Lens-MoRE，4B 参数统一文生图与指令编辑模型，构建 2 亿编辑对数据集 Lens-Edit-200M，并用 MoE 负感知微调（MoE-NFT）与 MoE 引导 on-policy 蒸馏（MoRE-OPD）统一后训练，在六个基准上提升性能且推理时无需专家路由。</div>
+      <div class="tags">
+        
+        <span class="tag">text-to-image</span>
+        
+        <span class="tag">image editing</span>
+        
+        <span class="tag">unified generation</span>
+        
+        <span class="tag">MoE</span>
+        
+        <span class="tag">post-training</span>
+        
+        <span class="tag">distillation</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Qinhong Yang <span class="h-index">h=6</span>, Yanchen Dong <span class="h-index">h=2</span>, Xiuyu Wu <span class="h-index">h=3</span>, Sirui Zhang <span class="h-index">h=3</span>, Yunuo Chen <span class="h-index">h=12</span>, Jinjing Zhao <span class="h-index">h=15</span>, Dong Chen <span class="h-index">h=38</span>, Fangyun Wei <span class="h-index">h=44</span>, Tianyi Wei <span class="h-index">h=11</span>, Ziyu Wan <span class="h-index">h=18</span>, Dongdong Chen <span class="h-index">h=66</span>, Ji Li <span class="h-index">h=55</span>, Xulin Li <span class="h-index">h=15</span>, Tao Gong <span class="h-index">h=78</span>, Qi Chu <span class="h-index">h=35</span>, Nenghai Yu <span class="h-index">h=88</span>
+            <span class="h-badge">max h=88</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Southwest Forestry University</span><span class="affil-badge">Nanyang Technological University</span><span class="affil-badge">Tianjin University of Finance and Economics</span><span class="affil-badge">Broad Institute</span><span class="affil-badge">Eastern Institute of Technology</span><span class="affil-badge">Chinese People's Liberation Army</span><span class="affil-badge">Guangxi University</span><span class="affil-badge">Microsoft (United States)</span><span class="affil-badge">University of Science and Technology of China</span><span class="affil-badge">Shandong University of Technology</span><span class="affil-badge">Qilu University of Technology</span><span class="affil-badge">Chengdu University</span><span class="affil-badge">Shenzhen Polytechnic University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05496v1" target="_blank">REPR: Representation Reconstruction for End-to-End Tuning with Latent Diffusion Models</a>
+        <span class="score">81</span>
+        <span class="subscores">相关 35 · 新颖 24 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">REPresentation Reconstruction (REPR), a new framework for end-to-end training that extends pretrained semantic supervision throughout the entire latent diffusion pipeline, demonstrates remarkable convergence acceleration, achieving 80$\times$ and 35$\times$ faster training than SiT and REPA, respectively.</div>
+      <div class="summary">提出REPR框架，将预训练语义监督贯穿整个隐扩散流程：用可学习token与VAE联合重建图像及预训练视觉表征，并在去噪阶段对齐干净隐变量特征，在ImageNet 256×256上无分类器引导达到gFID 2.76，训练收敛较SiT与REPA分别加速80倍和35倍。</div>
+      <div class="tags">
+        
+        <span class="tag">隐扩散模型</span>
+        
+        <span class="tag">表征对齐</span>
+        
+        <span class="tag">端到端训练</span>
+        
+        <span class="tag">VAE</span>
+        
+        <span class="tag">训练加速</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Haowen Cui <span class="h-index">h=0</span>, Ge Wu <span class="h-index">h=4</span>, Shuo Chen <span class="h-index">h=22</span>, Jiajun Zhu, Chuanye Wang <span class="h-index">h=3</span>, Bo Dai, Xiang Li, Jun Li, Jian Yang
+            <span class="h-badge">max h=22</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Haowen Cui111Equal contribution.††thanks:Equal AuthorsAffiliation:PCA Lab, Nanjing University of Science and Technology</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05524v1" target="_blank">AnyFlow 2.0: Large-Scale Video Diffusion Distillation with Distributional Trajectory Regression</a>
+        <span class="score">80</span>
+        <span class="subscores">相关 34 · 新颖 23 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">AnyFlow 2.0 is introduced, a single-stage diffusion distillation framework trained with distributional trajectory regression (DTR), which outperforms pure trajectory-based and distribution-based methods as well as prior joint distillation baselines, achieving state-of-the-art data-free distillation across text-to-image, text-to-video, and omnimodal diffusion models ranging from 5.6B to 33B parameters.</div>
+      <div class="summary">提出AnyFlow 2.0单阶段扩散蒸馏框架，用分布轨迹回归（DTR）在同一学生状态上联合施加轨迹与分布监督并引入参数化假分数，在文生图、文生视频及全模态（5.6B-33B参数）模型上实现无数据蒸馏的最优效果，并为视频世界模型的自回归后训练提供更好的轨迹初始化。</div>
+      <div class="tags">
+        
+        <span class="tag">扩散蒸馏</span>
+        
+        <span class="tag">少步生成</span>
+        
+        <span class="tag">视频扩散</span>
+        
+        <span class="tag">轨迹回归</span>
+        
+        <span class="tag">分布匹配</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yuchao Gu <span class="h-index">h=14</span>, Guian Fang <span class="h-index">h=9</span>, Yiren Song <span class="h-index">h=10</span>, Junyi Wu <span class="h-index">h=1</span>, Lan Chen <span class="h-index">h=4</span>, Jingyu Xin <span class="h-index">h=8</span>, Yuxin Jiang <span class="h-index">h=40</span>, Guanqi Zhan <span class="h-index">h=10</span>, Liming Lu <span class="h-index">h=37</span>, Junyu Chen <span class="h-index">h=41</span>, Wenhang Ge <span class="h-index">h=12</span>, Qi Mao <span class="h-index">h=14</span>, Yixuan Ye <span class="h-index">h=17</span>, Dongyue Lu <span class="h-index">h=9</span>, Junchao Huang <span class="h-index">h=34</span>, Mike Zheng Shou <span class="h-index">h=58</span>, Song Han <span class="h-index">h=97</span>, Han Cai <span class="h-index">h=38</span>
+            <span class="h-badge">max h=97</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Qingdao University of Science and Technology</span><span class="affil-badge">University of Science and Technology of China</span><span class="affil-badge">Hefei University of Technology</span><span class="affil-badge">Mackay Memorial Hospital</span><span class="affil-badge">Hangzhou Normal University</span><span class="affil-badge">Nanjing Normal University</span><span class="affil-badge">Chinese Academy of Medical Sciences & Peking Union Medical College</span><span class="affil-badge">University of Oxford</span><span class="affil-badge">Guangzhou University of Chinese Medicine</span><span class="affil-badge">Nanyang Technological University</span><span class="affil-badge">Nvidia (United States)</span><span class="affil-badge">University at Buffalo, State University of New York</span><span class="affil-badge">Yale University</span><span class="affil-badge">National University of Singapore</span><span class="affil-badge">Shenzhen University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05535v1" target="_blank">Beyond Character Accuracy: Rewarding Complete Text in Infographic Image Generation</a>
+        <span class="score">80</span>
+        <span class="subscores">相关 35 · 新颖 21 · 质量 24</span>
+        
+        
+      </div>
+      <div class="tldr">TextFulfill is proposed, a post-training reward that combines character-level accuracy, exact text-item completion with equal weight per item, and image-level text compliance and achieves leading or competitive results on every reported metric across seven public text-rendering benchmarks.</div>
+      <div class="summary">提出TextFulfill后训练奖励，组合字符准确率、逐条目精确完成与图像级文本合规三项信号，并构建中英双语信息图基准InfoGraphBench；对SenseNova-U1.5后训练得到InfoNet，将图像级合规率从中31.25%提升到37.50%、英22.50%提升到35.00%，在七个公开文本渲染基准上取得领先或竞争性结果。</div>
+      <div class="tags">
+        
+        <span class="tag">文本渲染</span>
+        
+        <span class="tag">信息图生成</span>
+        
+        <span class="tag">后训练奖励</span>
+        
+        <span class="tag">可控生成</span>
+        
+        <span class="tag">评测基准</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Zhaoran Zhao <span class="h-index">h=3</span>, Bing Ma <span class="h-index">h=2</span>, Yingjie Yin, Shihao Wang <span class="h-index">h=0</span>, Chenguang Ma <span class="h-index">h=5</span>
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Chenguang MaAffiliation:Ant GroupEmail:{zhaozhaoran.zzr,mabing.mb,gaoshi.yyj,shihao.wsh,chenguang.mcg}@antgroup.comAffiliation:*Equal contribution.†Corresponding author.</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05897v1" target="_blank">Counterfactual First-Success Injection for Text-to-Image Diffusion RL</a>
+        <span class="score">79</span>
+        <span class="subscores">相关 36 · 新颖 23 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">Group-relative reinforcement learning has been widely used to post-train text-to-image models, but when no image satisfies a requirement, that requirement provides no learning signal, and the model rarely produces a first satisfying image on its own.</div>
+      <div class="summary">提出反事实首次成功注入（CoFI），针对组相对强化学习中零成功需求无学习信号的问题，用「仅差该需求」的反事实负提示生成候选并注入成功样本，配合DiffusionNFT重放训练，使模型在未见需求上满足率达43.9%（基线39.8%），并在GenEval、DPG-Bench等基准上超越DiffusionNFT。</div>
+      <div class="tags">
+        
+        <span class="tag">强化学习</span>
+        
+        <span class="tag">文生图</span>
+        
+        <span class="tag">后训练</span>
+        
+        <span class="tag">反事实引导</span>
+        
+        <span class="tag">组相对优化</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Hayeon Jeong <span class="h-index">h=3</span>, Jong-Seok Lee <span class="h-index">h=28</span>, Cho-Jui Hsieh <span class="h-index">h=7</span>
+            <span class="h-badge">max h=28</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Hayeon JeongAffiliation:Yonsei University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05170v1" target="_blank">A Geometric Analysis of Density and Amplitude Coupling in Classifier-Free Guidance</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 36 · 新颖 22 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">Density-Decoupled CFG is shown, in which the guidance scale controls prompt alignment without directly changing the density, and a separate quantile parameter controls the sample density, which reduces oversaturation while matching or slightly improving prompt alignment, and improves FID at the highest scales, with no additional network evaluations.</div>
+      <div class="summary">对分类器无关引导（CFG）做几何分析，指出引导通过条件分数方向改变样本密度、通过干净图像估计方向导致过饱和，提出将更新同时正交投影到两方向的D²-CFG，实现引导强度与密度的解耦，在SDXL与SD3.5高引导尺度下减轻过饱和并改善FID且零额外计算。</div>
+      <div class="tags">
+        
+        <span class="tag">CFG</span>
+        
+        <span class="tag">扩散模型</span>
+        
+        <span class="tag">引导解耦</span>
+        
+        <span class="tag">过饱和</span>
+        
+        <span class="tag">文生图</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Nicolas Zilberstetin <span class="h-index">h=0</span>, Kuldeep Purohit <span class="h-index">h=23</span>, Mojtaba Sahraee-Ardakan <span class="h-index">h=2</span>, Yuyang Hu <span class="h-index">h=9</span>, Hossein Talebi <span class="h-index">h=20</span>, Peyman Milanfar <span class="h-index">h=76</span>, Mauricio Delbracio <span class="h-index">h=27</span>
+            <span class="h-badge">max h=76</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Nicolas ZilbersteinAffiliation:Rice University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06302v1" target="_blank">Self-Reinforcing Creativity in Diffusion Generative Models</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 35 · 新颖 23 · 质量 19</span>
+        
+        
+      </div>
+      <div class="tldr">A method for fine-tuning a diffusion model to generate highly creative image samples that extend beyond its initial output distribution by rewarding the model for generating images that are perceptually distant from its original outputs, using a distance function derived from the model itself.</div>
+      <div class="summary">提出自增强创造力微调方法：以模型自身距离函数奖励感知上远离原始输出的样本并用KL约束保持分布接近，无需外部监督即在二维分布、MNIST和大规模文生图上生成新颖且结构连贯的图像，且现成RL后训练方法可直接复用该自我新颖性信号。</div>
+      <div class="tags">
+        
+        <span class="tag">创造力</span>
+        
+        <span class="tag">扩散模型</span>
+        
+        <span class="tag">微调</span>
+        
+        <span class="tag">KL正则</span>
+        
+        <span class="tag">新颖性</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Maya Vishnevsky <span class="h-index">h=0</span>, Shelly Golan <span class="h-index">h=3</span>, Guy Ohayon <span class="h-index">h=8</span>, Daniel Cohen-Or <span class="h-index">h=124</span>, Or Patashnik <span class="h-index">h=24</span>
+            <span class="h-badge">max h=124</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Maya Vishnevsky111Equal contribution.Affiliation:Tel Aviv University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05275v1" target="_blank">Continual Concept Erasure and Restoration of Diffusion Models</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 34 · 新颖 22 · 质量 21</span>
+        <span class="venue">Proceedings of the British Machine Vision Conference 2026</span>
+        
+      </div>
+      <div class="tldr">This work introduces CORE-Bench, a standardized benchmark for jointly evaluating continual concept erasure and restoration across multiple domains, and formally defines the restoration task and proposes a general constrained counter-edit formulation that instantiates selective restoration for both training-based and closed-form erasers.</div>
+      <div class="summary">提出CORE-Bench，首个统一评测扩散模型持续概念擦除与恢复的标准化基准，形式化定义选择性恢复任务并给出约束反编辑方法；系统对比表明基于注意力的闭式编辑器在选择性恢复上泄漏最小，而训练类方法退化最快，目前无方法同时满足开放权重部署、长时稳定与选择性恢复。</div>
+      <div class="tags">
+        
+        <span class="tag">概念擦除</span>
+        
+        <span class="tag">持续学习</span>
+        
+        <span class="tag">模型安全</span>
+        
+        <span class="tag">评测基准</span>
+        
+        <span class="tag">扩散模型</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Shrikrishna Lolla <span class="h-index">h=1</span>, Vemuluri Karthikeya <span class="h-index">h=0</span>, Korada Sri Vardhana <span class="h-index">h=1</span>, Soma Biswas <span class="h-index">h=5</span>
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Defence Research and Development Organisation</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05142v1" target="_blank">Rethinking the Final Update: Recovering Quality in Few-Step Diffusion with Distilled Students</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 36 · 新颖 21 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">The Student Finish (S-Finish) keeps the teacher's first N-1 updates and computes the last with the model's public distilled student, without training or added network evaluations, and at equal cost, the student alone scores higher on learned preference.</div>
+      <div class="summary">发现少步采样最后一步返回后验均值会抹掉细节，提出S-Finish：保留教师前N-1步、用公开蒸馏学生完成最后一步的ODE解，无需训练和额外评估即可把四步HPSv2.1差距缩小14-48%，盲评中64%-87%的非平局判定偏好S-Finish，覆盖SD1.5至FLUX.1-dev。</div>
+      <div class="tags">
+        
+        <span class="tag">少步扩散</span>
+        
+        <span class="tag">采样器</span>
+        
+        <span class="tag">蒸馏学生</span>
+        
+        <span class="tag">ODE解</span>
+        
+        <span class="tag">生成质量</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jing Wang <span class="h-index">h=0</span>, Dehui Lin <span class="h-index">h=0</span>, Chen Liu <span class="h-index">h=0</span>, Jovin Ng <span class="h-index">h=0</span>, Chee Keong Kwoh <span class="h-index">h=40</span>, Zhuoyi Lin
+            <span class="h-badge">max h=40</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">WANG JINGAffiliation:Nanyang Technological University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05042v1" target="_blank">Objects Have Consequences: Effect-Aware Image Layered Decomposition for Object Removal and Insertion</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 32 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work decomposes an image into effect-aware foreground layers over a clean, completed background using a variable-layer latent-diffusion backbone, and assigns each layer an explicit position on a learned layer axis so that referred objects and the reconstructed background are generated jointly in a single pass.</div>
+      <div class="summary">研究效应感知的图像分层分解：在可变层数隐扩散骨干上为每个物体分配学习到的层次轴位置，单次前向同时生成携带物体及其阴影反射的前景层与干净补全背景，用真实拍摄与3D合成配对数据监督，效果达到GPT Image 2等商用系统水平且额外输出可编辑图层。</div>
+      <div class="tags">
+        
+        <span class="tag">分层分解</span>
+        
+        <span class="tag">物体移除</span>
+        
+        <span class="tag">图像修复</span>
+        
+        <span class="tag">隐扩散</span>
+        
+        <span class="tag">可编辑图层</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Shivam Singh <span class="h-index">h=0</span>, Srujana Gattupalli <span class="h-index">h=0</span>, Samarth Gupta <span class="h-index">h=0</span>, YZ Yang <span class="h-index">h=0</span>, Vidya Narayanan <span class="h-index">h=0</span>
+            <span class="h-badge">max h=0</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Shivam Singh††thanks:Work done while interning at Amazon.††thanks:Corresponding author:ssing631@asu.edu.Affiliation:Arizona State University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06314v1" target="_blank">ScaleTok: How Should Latent Token Budgets Scale for Diffusion Transformers?</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 31 · 新颖 22 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">ScaleTok, a continuous visual tokenizer that decouples latent sequence length from the patch grid, is introduced, showing that the visual budget can grow with the square root of image area while retaining both reconstruction fidelity and generation quality.</div>
+      <div class="summary">提出ScaleTok连续视觉tokenizer，用连续宽高比感知位置编码（CAPE）解耦隐序列长度与patch网格，系统比较固定、平方根、线性三种token预算分配，发现视觉预算可随图像面积平方根增长仍保重建与生成质量，512×512下平方根分配用一半token达接近线性分配的保真度、约一半的DiT-XL每步开销。</div>
+      <div class="tags">
+        
+        <span class="tag">tokenizer</span>
+        
+        <span class="tag">扩散Transformer</span>
+        
+        <span class="tag">多分辨率</span>
+        
+        <span class="tag">token预算</span>
+        
+        <span class="tag">计算效率</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yusuf Dalva <span class="h-index">h=9</span>, Arpit Bansal <span class="h-index">h=0</span>, Ashwini Pokle <span class="h-index">h=10</span>, Peyman Milanfar <span class="h-index">h=76</span>, Mauricio Delbracio <span class="h-index">h=27</span>
+            <span class="h-badge">max h=76</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Yusuf Dalva111This work was done during an internship at Google.Affiliation:GoogleAffiliation:Virginia Techscaletok.github.io</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05581v1" target="_blank">EditableWorlds: Editing Infinite Diffusion Worlds Without Retraining</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 33 · 新颖 22 · 质量 19</span>
+        
+        
+      </div>
+      <div class="tldr">EditableWorlds offers a practical way to create and modify persistent worlds without retraining the underlying model and extends the approach to a Stable Diffusion canvas and uses edited Minecraft worlds to study embodied-agent learning.</div>
+      <div class="summary">提出EditableWorlds，无需重训练即可用自然语言对扩散生成的世界做局部持久编辑，以种子加有序编辑历史表示世界、仅重算受影响区域；编辑足迹外像素完全保留，局部更新比全量重生成少重算81%-99%的窗口，回放与从头生成完全一致。</div>
+      <div class="tags">
+        
+        <span class="tag">世界生成</span>
+        
+        <span class="tag">局部编辑</span>
+        
+        <span class="tag">免训练</span>
+        
+        <span class="tag">扩散模型</span>
+        
+        <span class="tag">持久性</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Vardhan Dongre <span class="h-index">h=6</span>, Chirag Jitendra Chandnani <span class="h-index">h=0</span>, Songwen Chen <span class="h-index">h=0</span>, Ryan A. Rossi <span class="h-index">h=17</span>, John Reid <span class="h-index">h=2</span>, Dilek Hakkani-Tür <span class="h-index">h=4</span>
+            <span class="h-badge">max h=17</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">University of Illinois Urbana-Champaign</span><span class="affil-badge">Vellore Institute of Technology University</span><span class="affil-badge">Shanghai Jiao Tong University</span><span class="affil-badge">University of Southern California</span><span class="affil-badge">Aberdeen Royal Infirmary</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04855v1" target="_blank">BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 26 · 新颖 23 · 质量 25</span>
+        
+        
+      </div>
+      <div class="tldr">BLIP-3D is introduced, a unified model for text-to-3D, image-to-3D, and multi-view-to-3D generation that outperforms strong open baselines and reveals that dense visual features are essential for geometric fidelity, while vision-language representations improve material generation and compositional understanding.</div>
+      <div class="summary">提出BLIP-3D统一文生3D、图生3D与多视图生3D的开源模型与配方，以视觉语言和稠密视觉表征共同条件化原生3D生成器，并发布BLIP3D-Real（64.6万真实资产）与BLIP3D-Synthetic（48.2万合成资产）数据集，图像到3D的几何与全部七项材质指标超越强开源基线，标注者偏好率60%对次优22%。</div>
+      <div class="tags">
+        
+        <span class="tag">3D生成</span>
+        
+        <span class="tag">文生3D</span>
+        
+        <span class="tag">多模态</span>
+        
+        <span class="tag">开源数据</span>
+        
+        <span class="tag">材质生成</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Weikai Huang <span class="h-index">h=6</span>, An Yan <span class="h-index">h=6</span>, Luyu Yang <span class="h-index">h=3</span>, Jieyu Zhang <span class="h-index">h=10</span>, Ziqi Ma <span class="h-index">h=6</span>, Sijun Li, Jared Darlington, Hongqiao Chen, Bohao Chen, Chenhao Zheng, Letian Zhang, Silvio Savarese, Georgia Gkioxari, Zhongzheng Ren, Ranjay Krishna, Zeyuan Chen, Ran Xu
+            <span class="h-badge">max h=10</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Weikai Huang    An Yan    Luyu Yang    Jieyu Zhang    Ziqi MaAffiliation:University of Washington  Caltech  UNC-Chapel Hill  Salesforce AI ResearchCode:github.com/SalesforceAIResearch/BLIP-3DModels & data:huggingface.co/collections/weikaih/blip-3d</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05330v1" target="_blank">Graph2Road: Remote Sensing Image Generation in Overpass Scenes Guided by Road Graphs</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 33 · 新颖 20 · 质量 19</span>
+        
+        
+      </div>
+      <div class="tldr">Experiments show that Graph2Road generates more realistic overpass-scene imagery and preserves road-network topology more faithfully than state-of-the-art methods.</div>
+      <div class="summary">提出Graph2Road，用道路图显式连通性引导立交场景遥感影像生成，解决道路掩码无法区分十字路口与立交的拓扑歧义；构建RoadGen数据集，设计图空间编码器（GSE）注入交叉连通性，并以交叉加权偏好优化（OSO）生成物理合理的立交结构，在保真度与拓扑一致性上超越现有方法。</div>
+      <div class="tags">
+        
+        <span class="tag">遥感生成</span>
+        
+        <span class="tag">道路图条件</span>
+        
+        <span class="tag">图神经网络</span>
+        
+        <span class="tag">可控生成</span>
+        
+        <span class="tag">拓扑一致性</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Pan Yin <span class="h-index">h=2</span>, Haotong Cai <span class="h-index">h=0</span>, Shuai Yang <span class="h-index">h=2</span>, Datao Tang <span class="h-index">h=6</span>, Yuntao Shou <span class="h-index">h=23</span>, Hao Wang, Kaiyu Li, Cong Zhao, Xiangyong Cao
+            <span class="h-badge">max h=23</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Xiangyong CaoXi’an Jiaotong University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05397v1" target="_blank">Native Evasion Is Not Removal: Recovery-Aware Evaluation and Pathway-Restricted Regeneration for Latent Watermarks</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 30 · 新颖 22 · 质量 19</span>
+        
+        
+      </div>
+      <div class="tldr">The pathway-restricted regeneration (PRR) splits the two jobs: it starts from fresh noise, which carries no watermark, and passes content only through DINOv2 features, which describe what the image shows, and a data-processing bound limits what an image-only verifier can find to what those features carry.</div>
+      <div class="summary">指出隐水印攻击「通过原生检测」不等于移除：廉价恢复测试可在Imprint看似清除的127张中重新检出41张；提出路径受限再生成（PRR），从全新噪声出发仅经DINOv2特征传递内容，在四种水印设置下98.6%的输出同时保留主体并通过全部检测规避测试。</div>
+      <div class="tags">
+        
+        <span class="tag">水印</span>
+        
+        <span class="tag">版权保护</span>
+        
+        <span class="tag">扩散模型</span>
+        
+        <span class="tag">安全评测</span>
+        
+        <span class="tag">图像生成</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Hon Ming Yam <span class="h-index">h=2</span>, Chun Pong Lau <span class="h-index">h=5</span>
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Hon Ming YamAffiliation:City University of Hong KongEmail:hmyam4@cityu.edu.hk</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+  </div>
+  
+  <div class="category" id="cat-3">
+    <h2>多模态大模型 (17)</h2>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04517v1" target="_blank">When Text Lies, Patches Don't: Jacobian Lenses for Object Hallucination Detection in Multimodal LLMs</a>
+        <span class="score">84</span>
+        <span class="subscores">相关 35 · 新颖 24 · 质量 25</span>
+        
+        
+      </div>
+      <div class="tldr">A closed-form Jacobian lens is introduced that maps visual tokens to the vocabulary space by computing the sensitivity of supervised textual outputs with respect to intermediate visual states and it is shown that multi-layer visual evidence extracted via this lens, paired with a text-side decoding state, provides strong complementary signals for object hallucination detection.</div>
+      <div class="summary">提出闭式Jacobian透镜将中间视觉token映射到词表空间以解码视觉证据，并结合文本侧解码状态训练轻量线性分类器JAMES检测多模态大模型物体幻觉，在COCO上最高达95.6 AUROC，并零样本迁移到Objects365和Pascal VOC，超越14个近期方法、覆盖六个MLLM骨干。</div>
+      <div class="tags">
+        
+        <span class="tag">幻觉检测</span>
+        
+        <span class="tag">多模态大模型</span>
+        
+        <span class="tag">可解释性</span>
+        
+        <span class="tag">视觉语言模型</span>
+        
+        <span class="tag">Jacobian</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Davide Bucciarelli <span class="h-index">h=4</span>, Chongzhe Zhang <span class="h-index">h=2</span>, Driton Salihu <span class="h-index">h=7</span>, Marcella Cornia, Lorenzo Baraldi <span class="h-index">h=37</span>, Feng Liu
+            <span class="h-badge">max h=37</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Davide BucciarelliAffiliation:University of Modena and Reggio Emilia, ItalyAffiliation:University of Pisa, ItalyAffiliation:AI Reliability Lab, Huawei Heisenberg Research Center, Munich, GermanyAffiliation:{name.surname}@unimore.itAffiliation:{name.surname}@phd.unipi.itAffiliation:{name.surname}@huawei.com</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04859v1" target="_blank">Does Inference-Time Reasoning Really Improve Video Understanding?</a>
+        <span class="score">81</span>
+        <span class="subscores">相关 34 · 新颖 22 · 质量 25</span>
+        
+        
+      </div>
+      
+      <div class="summary">系统考察推理时思维是否真正提升视频理解，发现VideoMME等基准33%-41%的问题存在捷径；提出需同时答对并定位时间证据的TGVMME基准（1500题），结果显示推理增益随帧采样密度增长且主要来自捷径题，Qwen3-VL从0.2提升到1帧/秒带来+19.84分，远超开启推理的+1.44分。</div>
+      <div class="tags">
+        
+        <span class="tag">视频理解</span>
+        
+        <span class="tag">评测基准</span>
+        
+        <span class="tag">推理</span>
+        
+        <span class="tag">帧采样</span>
+        
+        <span class="tag">多模态大模型</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Zhuohao Yu <span class="h-index">h=11</span>, Yu Zhou <span class="h-index">h=7</span>, Zhecan Wang <span class="h-index">h=15</span>, Rui Sun <span class="h-index">h=8</span>, Kai-Wei Chang <span class="h-index">h=3</span>, Nanyun Peng
+            <span class="h-badge">max h=15</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Zhuohao YuAffiliation:Carnegie Mellon University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04657v1" target="_blank">PixelProof: Visual Question Generation through Forward-Inverse Agreement</a>
+        <span class="score">79</span>
+        <span class="subscores">相关 31 · 新颖 25 · 质量 23</span>
+        
+        
+      </div>
+      
+      <div class="summary">提出PixelProof，用前向程序（规格到答案）、渲染器与逆向程序（从图像反推验证答案）三个Python程序自监督合成可验证视觉问答，5个编码智能体产出2400多个问题世界、85万图文对；在该数据上微调三个开源模型，留出集平均提升10.7分、15个外部基准平均提升1.3分。</div>
+      <div class="tags">
+        
+        <span class="tag">视觉问答</span>
+        
+        <span class="tag">可验证奖励</span>
+        
+        <span class="tag">数据合成</span>
+        
+        <span class="tag">编码智能体</span>
+        
+        <span class="tag">多模态训练</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Mohammad Reza Taesiri <span class="h-index">h=14</span>, Brandon Collins <span class="h-index">h=2</span>, Logan Bolton <span class="h-index">h=3</span>, JP Lewis <span class="h-index">h=2</span>, Anh Totti Nguyen <span class="h-index">h=7</span>
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Brandon CollinsAffiliation:Auburn University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05871v1" target="_blank">GenesisPi: Bidirectional Attention and Multi-Teacher Distillation for Embodied Spatial Reasoning</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 33 · 新颖 22 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">GenesisPi, 4B, 9B, and 27B embodied spatial reasoning models built on Qwen3.5 are presented, and Primitive Bidirectional Attention (PBA) is presented, which reduces generation time from 320 ms with autoregressive coordinate decoding to 110 ms (2.9 times) while improving ScanRefer and RefSpatial-Bench by 4.4 and 7.0 points.</div>
+      <div class="summary">提出GenesisPi系列（4B/9B/27B）具身空间推理模型，设计原语双向注意力（PBA）让Gated DeltaNet线性注意力层精确读取原语末尾状态、实现坐标一次并行预测，配合空间多教师在策略蒸馏，4B模型生成时间从320ms降到110ms且ScanRefer提升4.4分，27B在十个空间基准平均79.0分超GPT 6 Astra 6.1分。</div>
+      <div class="tags">
+        
+        <span class="tag">具身智能</span>
+        
+        <span class="tag">空间推理</span>
+        
+        <span class="tag">注意力机制</span>
+        
+        <span class="tag">蒸馏</span>
+        
+        <span class="tag">视觉定位</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Fan Yang <span class="h-index">h=5</span>, Yipu Wang <span class="h-index">h=5</span>, Han Wang <span class="h-index">h=0</span>, Shurong Zheng <span class="h-index">h=4</span>, Zhaowen Li <span class="h-index">h=6</span>, Yidong Ma, Jiang Shao, Hao Wu, Chaoyang Zhao, Ming Tang, Feng-Long Xie, Xu Tang <span class="h-index">h=49</span>, Feilong Chen <span class="h-index">h=22</span>, Xiaolong Zheng <span class="h-index">h=31</span>, Jinqiao Wang <span class="h-index">h=52</span>
+            <span class="h-badge">max h=52</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Foundation Model Research Center, Institute of Automation, Chinese Academy of Sciences, China; Institute of Automation, Chinese Academy of Sciences, China; University of Chinese Academy of Sciences, China</span><span class="affil-badge">State Key Laboratory of Multimodal Artificial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences; Institute of Automation, Chinese Academy of Sciences, China; University of Chinese Academy of Sciences, China</span><span class="affil-badge">University of Chinese Academy of Sciences, China</span><span class="affil-badge">Institute of Automation, Chinese Academy of Sciences, China</span><span class="affil-badge">Xiaohongshu Inc., China</span><span class="affil-badge">Northwestern Polytechnical University, China</span><span class="affil-badge">Xidian University</span><span class="affil-badge">Chongqing University of Posts and Telecommunications</span><span class="affil-badge">Nanjing Forestry University</span><span class="affil-badge">Chinese Academy of Sciences</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04416v1" target="_blank">Objev: A Unified Object-Centric Decision Model</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 31 · 新颖 22 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">This work presents Objev, which takes an image or video, a question, and candidate masks, boxes, or tracks from an external generator, and outputs a probability for every candidate in one forward pass to select one, several, or no instances.</div>
+      <div class="summary">提出Objev统一物体中心决策模型，把图像指代、推理分割、视频轨迹选择与物体关联统一为对候选的一次前向打分，候选以视觉token加框文本的混合实例输入，Objev-4B在自建Objev-Bench上达64.6%精确集合准确率（现有决策模型最高18.2%），gRefCOCO上77.8 gIoU超过RAS-13B的68.9。</div>
+      <div class="tags">
+        
+        <span class="tag">物体选择</span>
+        
+        <span class="tag">统一模型</span>
+        
+        <span class="tag">视觉语言模型</span>
+        
+        <span class="tag">指代表达</span>
+        
+        <span class="tag">评测基准</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Kaining Ying <span class="h-index">h=10</span>, Henghui Ding <span class="h-index">h=6</span>
+            <span class="h-badge">max h=10</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Fudan University</span><span class="affil-badge">Nanyang Technological University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06169v1" target="_blank">FastLVU: Fast Long-Video Understanding via Parametric Memory Retrieval</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 31 · 新颖 22 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">FastLVU, a framework for efficient frame selection through reusable parametric memory, is presented, a framework for efficient frame selection through reusable parametric memory that achieves state-of-the-art QA accuracy among the compared frame-selection methods on all four benchmarks.</div>
+      <div class="summary">提出基于可复用参数化记忆的长视频理解框架 FastLVU，用循环超网络以线性复杂度构建查询无关的局部与全局记忆并生成分块 LoRA 来筛选关键帧，在四个基准上取得帧选择方法中的 SOTA 精度（LVBench 56.9%），并实现 10.3 倍摊销加速与峰值显存降低 79.4%。</div>
+      <div class="tags">
+        
+        <span class="tag">long video understanding</span>
+        
+        <span class="tag">frame selection</span>
+        
+        <span class="tag">parametric memory</span>
+        
+        <span class="tag">LoRA</span>
+        
+        <span class="tag">efficiency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Chuiyun Wu <span class="h-index">h=1</span>, Pengfei Chen <span class="h-index">h=1</span>, Lingxi Xie <span class="h-index">h=7</span>, Xinyue Huo <span class="h-index">h=8</span>, Jiannan Ge <span class="h-index">h=10</span>, Kaiwen Duan, Jincheng Yang, Jiemin Fang, Xinggang Wang, Wenyu Liu, Qi Tian
+            <span class="h-badge">max h=10</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Chuiyun Wu  Pengfei Chen  Lingxi Xie  Xinyue Huo  Jiannan GeAffiliation:Huazhong University of Science and Technology  Huawei Technologies Ltd.</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05855v1" target="_blank">PunctumOmni: An Evidence-Centric Audiovisual Question Answering Dataset for Temporally Grounded Omni-MLLMs</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 32 · 新颖 20 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">PunctumOmni, a dataset constructed entirely with open-weight models that provides explicit supervision for temporal evidence grounding and answer prediction, is introduced together with PunctumOmni-Bench, a human-reviewed benchmark that jointly challenges both capabilities.</div>
+      <div class="summary">提出完全由开放权重模型构建的视听问答数据集 PunctumOmni 与人工审核基准 PunctumOmni-Bench，显式监督时序证据定位与答题，并通过 SFT 与强化学习训练 Qwen2.5-Omni 等模型，使时序证据定位 mIoU 达 38.02%，较基座提升 29.93 个百分点并超过 Gemini 系列 5-13 个百分点，但基准整体仍极具挑战。</div>
+      <div class="tags">
+        
+        <span class="tag">omni-MLLM</span>
+        
+        <span class="tag">audiovisual QA</span>
+        
+        <span class="tag">temporal grounding</span>
+        
+        <span class="tag">reinforcement learning</span>
+        
+        <span class="tag">benchmark</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Abduljalil Radman <span class="h-index">h=13</span>, Iram Fatima Aulakh <span class="h-index">h=0</span>, Ines Riahi <span class="h-index">h=2</span>, Zixin Guo <span class="h-index">h=3</span>, Jorma Laaksonen <span class="h-index">h=11</span>
+            <span class="h-badge">max h=13</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Jorma LaaksonenAffiliation:Department of Computer Science, Aalto University, FinlandAffiliation:{abduljalil.saif, iram.aulakh, ines.riahi, zixin.guo, jorma.laaksonen}@aalto.fiAffiliation:https://github.com/abdurad/PunctumOmni</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04778v1" target="_blank">Chain-of-Multimodal-Thought: Interleaved Textual and Latent Visual Reasoning</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 30 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">Chain-of-Multimodal-Thought (CoMT), which interleaves free-form text with continuous visual thoughts to improve perceptual reasoning while preserving the analytical strengths of textual CoT, is introduced.</div>
+      <div class="summary">提出多模态思维链 CoMT，将自由文本推理与连续视觉潜变量交替，通过从 DINOv2、Depth Anything V2、SAM 3 蒸馏监督并结合强化学习后训练，在 16 个基准上平均超过 CoVT-4B 4.8 分，感知任务提升约 2 分的同时不损失文本推理能力。</div>
+      <div class="tags">
+        
+        <span class="tag">chain-of-thought</span>
+        
+        <span class="tag">latent visual reasoning</span>
+        
+        <span class="tag">expert distillation</span>
+        
+        <span class="tag">RL post-training</span>
+        
+        <span class="tag">VLM</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Bomin Wei <span class="h-index">h=2</span>, Junwei Yu <span class="h-index">h=6</span>, Yiming Qin <span class="h-index">h=6</span>, Konstantinos Kallidromitis <span class="h-index">h=13</span>, Jiaxin Ge <span class="h-index">h=12</span>, Trevor Darrell <span class="h-index">h=171</span>, XuDong Wang <span class="h-index">h=97</span>
+            <span class="h-badge">max h=171</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Princeton University</span><span class="affil-badge">Shandong University</span><span class="affil-badge">Eastern Institute of Technology</span><span class="affil-badge">Panasonic Holdings Corporation (Japan)</span><span class="affil-badge">University of California, Berkeley</span><span class="affil-badge">Harvard University</span><span class="affil-badge">University of Wisconsin–Madison</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04507v1" target="_blank">WikiVideoQA: Linking Videos to Encyclopedic Knowledge</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 31 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">WikiVideoQA is introduced, the first large-scale dataset for knowledge-based video question answering paired with controlled Wikipedia corpora, and it is shown that retrieval is a more effective lever than scale, and that it enables a 9B model to surpass open models up to 40$\times$ larger.</div>
+      <div class="summary">发布首个大规模知识型视频问答数据集 WikiVideoQA（10.85 万问答对、1.55 万视频-实体对，配 20 万与 200 万页面嵌套知识库），实验表明检索比扩大规模更有效，9B 模型借助检索可超越最大 40 倍的开源模型，但检索器与给定参考页的 oracle 仍差距显著。</div>
+      <div class="tags">
+        
+        <span class="tag">knowledge-based VQA</span>
+        
+        <span class="tag">video QA</span>
+        
+        <span class="tag">retrieval-augmented</span>
+        
+        <span class="tag">Wikipedia</span>
+        
+        <span class="tag">benchmark</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Marco Morini <span class="h-index">h=9</span>, Tobia Poppi <span class="h-index">h=4</span>, Sara Sarto <span class="h-index">h=13</span>, Florian Schiffers <span class="h-index">h=14</span>, Rita Cucchiara <span class="h-index">h=70</span>, Marcella Cornia, Lorenzo Baraldi <span class="h-index">h=37</span>
+            <span class="h-badge">max h=70</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Tobia PoppiAffiliation:University of Pisa</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06293v1" target="_blank">Not All Tokens Are Worth Seeing: The Role of Background Tokens in Object-Centric Video Reasoning</a>
+        <span class="score">73</span>
+        <span class="subscores">相关 30 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">HaloTok, a token pruning method that uses a small trained head to predict object locations, keeps those tokens with their halo, and drops all other patches before the vision encoder is proposed, which performs comparably to the full-token models for both VLMs.</div>
+      <div class="summary">通过两个带精确物体掩码的合成视频基准分析 VLM 的物体中心推理，发现物体信息部分编码在其周围的「光环」token 且由位置而非像素决定，据此提出 HaloTok 剪枝方法，用约一半 token 达到与全 token 模型相当的精度并实现至多 2 倍训练加速。</div>
+      <div class="tags">
+        
+        <span class="tag">token pruning</span>
+        
+        <span class="tag">object-centric reasoning</span>
+        
+        <span class="tag">visual tokens</span>
+        
+        <span class="tag">video VQA</span>
+        
+        <span class="tag">efficiency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Saman Motamed <span class="h-index">h=11</span>, Minghao Chen <span class="h-index">h=10</span>, Luc Van Gool <span class="h-index">h=202</span>, Iro Laina <span class="h-index">h=31</span>
+            <span class="h-badge">max h=202</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Saman MotamedAffiliation:INSAIT, Sofia University “St. Kliment Ohridski”  Visual Geometry Group, University of OxfordProject Page:https://halotok.insait.ai</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05634v1" target="_blank">DriveSink: Visual Token Compression with Attention-Sink Compensation for Driving MLLMs</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 29 · 新颖 20 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">DriveSink is a visual token compression framework that separates token selection from information compensation, and maintains robust performance with only 10%--25% of visual tokens and achieves up to a prefill speedup with negligible additional overhead.</div>
+      <div class="summary">提出面向自动驾驶 MLLM 的免训练视觉 token 压缩框架 DriveSink，将多样性感知 token 选择与把被丢弃信息汇总进 BOS 注意力汇的补偿机制解耦，仅保留 10%-25% token 仍保持鲁棒性能，在四个驾驶基准上实现最高 3.19 倍预填充加速且几乎无额外开销。</div>
+      <div class="tags">
+        
+        <span class="tag">token compression</span>
+        
+        <span class="tag">attention sink</span>
+        
+        <span class="tag">autonomous driving</span>
+        
+        <span class="tag">training-free</span>
+        
+        <span class="tag">MLLM</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Qianlong Yang, Xiaozhen Qiao <span class="h-index">h=6</span>, Ziheng Jiao <span class="h-index">h=7</span>, Yanlun Peng, Qian Zhou <span class="h-index">h=0</span>, Hongyuan Zhang, Xianda Guo
+            <span class="h-badge">max h=7</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05322v1" target="_blank">Look Again, Then Trust: Question-Conditioned Zooming for Low-Resolution VLM Inference</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 28 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">A training-free second look, question-conditioned visual zooming: second-look stability, whether the answer survives the zoom, predicts agreement with full-image inference better than confidence, and better than random zoom, re-prompting, sampling consistency, P(True) and semantic entropy where tested.</div>
+      <div class="summary">研究免训练的「问题引导二次放大」策略，将低分辨率推理中问题-图像注意力选出区域的高分辨率 token 追加到同一 KV 缓存，发现二次放大后答案的稳定性比置信度更能预测与全图推理的一致性，并在 V* 与 HR-Bench 4K/8K 上以同等时间优于统一提高分辨率。</div>
+      <div class="tags">
+        
+        <span class="tag">test-time scaling</span>
+        
+        <span class="tag">high-resolution</span>
+        
+        <span class="tag">VLM inference</span>
+        
+        <span class="tag">KV cache</span>
+        
+        <span class="tag">confidence</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Tan N. Do <span class="h-index">h=0</span>, Tu A. Nguyen <span class="h-index">h=11</span>, Lan V. Truong <span class="h-index">h=2</span>
+            <span class="h-badge">max h=11</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Tan N. DoAffiliation:Faculty of Computer Science and Engineering, Ho Chi Minh City University of Technology (HCMUT), Vietnam National University Ho Chi Minh City (VNU-HCM), Vietnam. Emails: Tan N. Do <tan.dongoc@hcmut.edu.vn>, Tu A. Nguyen <tu.nguyendevwork@hcmut.edu.vn>, Lan V. Truong <lantv@hcmut.edu.vn></span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05130v1" target="_blank">Normative Anatomical Modelling for Fair Glaucoma Diagnosis in Vision-Language Models</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 29 · 新颖 21 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">Physio-MoE (Physiological Mixture of Experts), which infers a disc-size phenotype directly from the fundus image to soft-gate phenotype-specific LoRA experts over a frozen backbone, requiring no explicit demographic labels at inference, improves both performance and fairness over matched baselines in all nine configurations.</div>
+      <div class="summary">针对青光眼诊断中因视盘尺寸差异导致的「解剖混淆」公平性问题，提出从眼底图推断视盘表型并软门控表型专属 LoRA 专家的 Physio-MoE，在近 3 万张图像、3 个队列与 3 类骨干共 9 种配置上同时提升 AUC 与公平性，跨 8 个种族-性别-年龄子群的 TPR 差距从 40.9% 压缩至 21.0%。</div>
+      <div class="tags">
+        
+        <span class="tag">fairness</span>
+        
+        <span class="tag">medical VLM</span>
+        
+        <span class="tag">mixture of experts</span>
+        
+        <span class="tag">glaucoma</span>
+        
+        <span class="tag">normative modelling</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yupeng Zhang <span class="h-index">h=6</span>, Usman Naseem <span class="h-index">h=38</span>, Jinman Kim <span class="h-index">h=3</span>
+            <span class="h-badge">max h=38</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Shenzhen University</span><span class="affil-badge">The University of Sydney</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05699v1" target="_blank">What Transfers to Action: Linking VLM Capabilities to VLA Performance</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 28 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">These findings link VLM capabilities to downstream VLA performance and suggest that these capabilities persist through adaptation to shape action predictions, and link VLM capabilities to downstream VLA performance and suggest that these capabilities persist through adaptation to shape action predictions.</div>
+      <div class="summary">构建 VLM-VLA 系统研究框架（含操作相关 VLM 能力基准与相关性/干预分析），发现 VLM 能力得分与闭环 VLA 成功率正相关，激活补丁与线性映射证明能力相关特征在适配后仍持续影响动作预测，为 VLM 到 VLA 的能力迁移提供实证依据。</div>
+      <div class="tags">
+        
+        <span class="tag">VLA</span>
+        
+        <span class="tag">robot manipulation</span>
+        
+        <span class="tag">capability transfer</span>
+        
+        <span class="tag">activation patching</span>
+        
+        <span class="tag">benchmark</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Pengyu Yan <span class="h-index">h=0</span>, Yichen Zhu <span class="h-index">h=2</span>, Kaixuan Wang <span class="h-index">h=0</span>, Zecong Tang, Shaojia Xing <span class="h-index">h=1</span>, Yechi Liu, Haoran Li, Lingyi Meng, Songkai Cheng, Tianjian Gao, Bolin Zhang, Ping Luo, Yu Zhang
+            <span class="h-badge">max h=2</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Pengyu Yan Yichen Zhu11footnotemark:1Kaixuan Wang11footnotemark:1Zecong Tang11footnotemark:122footnotemark:2††thanks:Equal contribution.††thanks:Project leaders.Affiliation:Zhejiang University The University of Hong Kong</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05416v1" target="_blank">UniCORN: Unified Vision-Centric 4D Occupancy Forecasting and ReasoNing for Autonomous Driving</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 26 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">UnicORN is proposed, a vision-centric framework that unifies 4D perception and reasoning within a consolidated VLM, and DriveReason-4D, the first largescale and temporally grounded 4D Visual Question Answering (VQA) benchmark for dynamic driving scenes.</div>
+      <div class="summary">提出视觉中心的 UniCORN 框架，用语义引导交互模块将 4D 几何表示与文本语义对齐，统一自动驾驶中的 4D 占据预测与因果推理，并发布首个面向未来场景的时序接地 4D VQA 基准 DriveReason-4D（10.2 万问答对、人工验证 CoT），在预测与推理上均达竞争或更优表现。</div>
+      <div class="tags">
+        
+        <span class="tag">autonomous driving</span>
+        
+        <span class="tag">4D occupancy</span>
+        
+        <span class="tag">VQA benchmark</span>
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">VLM</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yuxiang Yang <span class="h-index">h=21</span>, Jiaru Zhong <span class="h-index">h=8</span>, Huaiyuan Xu <span class="h-index">h=4</span>, Junliang Chen <span class="h-index">h=3</span>, Yi Wang <span class="h-index">h=15</span>, Lap-Pui Chau
+            <span class="h-badge">max h=21</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">The Hong Kong Polytechnic University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05233v1" target="_blank">Compatible Multimodal Continual Learning Across Model Upgrades</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 24 · 新颖 23 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">CoBe is proposed, which captures behavior when each task is learned, before it can be forgotten, and achieves 38 compatible replacements and outperforms the old system in 61 cases.</div>
+      <div class="summary">定义基础模型中途升级、且无历史任务数据的多模态持续学习新设定，并提出 CoBe：在每任务学习时以「任务遗嘱」（检索图像、生成问答）固化行为，跨 72 种配置实现 38 次兼容替换（基线至多 10 次），并在 61 种情形下超越旧系统。</div>
+      <div class="tags">
+        
+        <span class="tag">continual learning</span>
+        
+        <span class="tag">model upgrade</span>
+        
+        <span class="tag">knowledge transfer</span>
+        
+        <span class="tag">MLLM</span>
+        
+        <span class="tag">forgetting</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Marco Garosi <span class="h-index">h=2</span>, Niccolò Biondi <span class="h-index">h=7</span>, Tatiana Tommasi <span class="h-index">h=33</span>, Massimiliano Mancini <span class="h-index">h=10</span>, Elisa Ricci <span class="h-index">h=59</span>
+            <span class="h-badge">max h=59</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">University of Trento;</span><span class="affil-badge">University of Florence</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04601v1" target="_blank">The Illusion of Test-Time Reasoning in Multimodal Retrieval</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 29 · 新颖 19 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">It is found that removing the reasoning trace costs little, showing how models read their reasoning but do not strictly need it, and how the benefit seems to lie mostly in how these models are trained instead of their test-time reasoning traces.</div>
+      <div class="summary">系统剖析五个推理式多模态嵌入模型的测试时推理收益，发现增益很小且集中于视频与时刻检索，免训练均值中心化即可消除大部分差距、删去推理轨迹代价极小、短文本替代反而更优，说明收益主要来自生成式训练而非测试时推理。</div>
+      <div class="tags">
+        
+        <span class="tag">multimodal retrieval</span>
+        
+        <span class="tag">reasoning embedder</span>
+        
+        <span class="tag">analysis</span>
+        
+        <span class="tag">mean-centering</span>
+        
+        <span class="tag">efficiency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jianrui Zhang <span class="h-index">h=5</span>, Anirudh Sundara Rajan <span class="h-index">h=4</span>, Brandon Han <span class="h-index">h=2</span>, Soochahn Lee <span class="h-index">h=4</span>, Sukanta Ganguly <span class="h-index">h=2</span>, Yong Jae Lee
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Soochahn LeeAffiliation:Kookmin University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+  </div>
+  
+  <div class="category" id="cat-4">
+    <h2>AI Agent (35)</h2>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05121v1" target="_blank">MMSearchArt: Training Unified Multimodal Deep Research Agents with Scalable Synthetic Task Mixtures</a>
+        <span class="score">83</span>
+        <span class="subscores">相关 36 · 新颖 23 · 质量 24</span>
+        
+        
+      </div>
+      <div class="tldr">This work develops a vision-in-the-loop data synthesis framework that generates both visually objective answering and open-ended research tasks spanning diverse cross-modal reasoning patterns and develops an effective post-training recipe integrating trajectory synthesis and quality assessment, mixed-task supervised fine-tuning, and mixed-task reinforcement learning across multiple harnesses.</div>
+      <div class="summary">提出统一多模态深度研究智能体 MMSearchArt，通过视觉在环数据合成生成客观问答与开放研究任务，并用混合任务 SFT 加多环境强化学习（点式评分与成对偏好奖励）训练，在 8 个基准上取得开源后训练模型 SOTA，五个客观 QA 基准均分从 33.76 升至 41.54 并超越闭源基线。</div>
+      <div class="tags">
+        
+        <span class="tag">deep research agent</span>
+        
+        <span class="tag">multimodal</span>
+        
+        <span class="tag">data synthesis</span>
+        
+        <span class="tag">RL post-training</span>
+        
+        <span class="tag">tool use</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Xiaohan Yu <span class="h-index">h=8</span>, Liyan Liu <span class="h-index">h=2</span>, Xiangnan Chen <span class="h-index">h=1</span>, Tao Xu <span class="h-index">h=0</span>, Ziao Ma <span class="h-index">h=1</span>, Zhuo Tao, Jinchao Ma, Huanyao Zhang, Li Huang, Haley Li, Ying Wang, Chao Feng, Lang Mei, Minhao Sun, Sichen Kang, Zhenan Fan, Siyu Mo, Yunkun Xu, Chong Chen, Zhijing Wu, Wentao Zhang
+            <span class="h-badge">max h=8</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Huawei Cloud Post-Training Team</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04936v1" target="_blank">Copanion: Towards a Trustworthy Autonomous Research Agent</a>
+        <span class="score">83</span>
+        <span class="subscores">相关 36 · 新颖 23 · 质量 24</span>
+        
+        
+      </div>
+      <div class="tldr">Copanion is introduced, an AI research agent that combines autonomous exploration with effective, intermittent human participation, and provides a practical foundation for trustworthy autonomous research, uniting sustained scientific progress with auditable evidence and human agency.</div>
+      <div class="summary">提出可信自主科研的三大原则（自我改进、可审计、人类主导）并实现研究智能体 Copanion，结合经验驱动方法演化、结构化证据契约与生成式 UI 报告，论文评审分数较最强基线提升 7.0%、推荐模型超越人工设计 SOTA，且每论断文件读取量减少 51.7%。</div>
+      <div class="tags">
+        
+        <span class="tag">AI agent</span>
+        
+        <span class="tag">autonomous research</span>
+        
+        <span class="tag">auditability</span>
+        
+        <span class="tag">human-in-the-loop</span>
+        
+        <span class="tag">LLM post-training</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Xiaohe Bo <span class="h-index">h=6</span>, Ruifeng Hu <span class="h-index">h=0</span>, Jianxun Lian <span class="h-index">h=4</span>, Haotian Li <span class="h-index">h=3</span>, Ji Zhu <span class="h-index">h=1</span>, Hao Liao, Xu Chen
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06322v1" target="_blank">Agentic Geometric Perception</a>
+        <span class="score">82</span>
+        <span class="subscores">相关 31 · 新颖 25 · 质量 26</span>
+        
+        
+      </div>
+      <div class="tldr">This work instantiates Agentic Geometric Perception, a formulation in which an agent uses test-time computation to search over the inference procedure itself, and instantiates an off-the-shelf coding agent that, given images or video, a natural language task description, and existing methods as tools, writes and executes a program tailored to each sample without task-specific training.</div>
+      <div class="summary">提出「智能体几何感知」范式，让智能体在测试时搜索推理流程本身，用现成编码智能体按样本编写并执行程序而无需任务特定训练，在 12 个任务的 16 个基准设置中 15 个超越最强方法，精度最高提升 5.8 倍，且生成程序揭示了有用的证据组合与几何推理方式。</div>
+      <div class="tags">
+        
+        <span class="tag">agentic system</span>
+        
+        <span class="tag">3D geometry</span>
+        
+        <span class="tag">code generation</span>
+        
+        <span class="tag">test-time compute</span>
+        
+        <span class="tag">tool use</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Seokju Cho <span class="h-index">h=16</span>, Chan Hee Song <span class="h-index">h=13</span>, Abhishek Badki <span class="h-index">h=10</span>, Hang Su, Bowen Wen <span class="h-index">h=10</span>, Ryo Hachiuma, Byung-Kwan Lee, Siyi Chen, Valts Blukis, Chiao-An Yang, Sifei Liu, Stan Birchfield, Jan Kautz, Seungryong Kim, Yu-Chiang Frank Wang, Min-Hung Chen
+            <span class="h-badge">max h=16</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">NVIDIA  University of Michigan, Ann Arbor  Purdue University  KAISTCorresponding author:†Work done during an internship at NVIDIA.</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06285v1" target="_blank">FireAnt: Efficient on-device agentic phone control</a>
+        <span class="score">81</span>
+        <span class="subscores">相关 35 · 新颖 23 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">The resulting policy Pareto-dominates the GUI-grounded and frontier general-purpose baselines in success rate versus efficiency on both MobileWorld and MobileGym++, and is shown to enables efficient control of real phone applications under the memory and latency constraints of on-device deployment.</div>
+      <div class="summary">提出 API 优先的端到端高效手机操控框架 FireAnt，用 FastAPI 轻量模拟应用作为可扩展训练环境、以结构化 API 而非像素规划动作，并用可移植动作层打通模拟训练与真机部署，在 MobileWorld 与 MobileGym++ 上成功率-效率帕累托优于 GUI 基线，可满足端侧内存与延迟约束。</div>
+      <div class="tags">
+        
+        <span class="tag">mobile agent</span>
+        
+        <span class="tag">on-device</span>
+        
+        <span class="tag">API-first</span>
+        
+        <span class="tag">environment design</span>
+        
+        <span class="tag">efficiency</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Amir Jalalirad <span class="h-index">h=6</span>, Tribhuvanesh Orekondy <span class="h-index">h=14</span>, Aleix Torres-Camps <span class="h-index">h=2</span>, Alex Batlle Casellas <span class="h-index">h=2</span>, Aleksandr Ermolov <span class="h-index">h=2</span>, Arnau Padres Masdemont, Motasem Alfarra, Dharmesh Tailor, Corrado Rainone, Davide Belli, Suparna S Nair, Christos Louizos, Jordi Ros-Giralt, Ork de Rooij, Arash Behboodi, Bence Major
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04464v1" target="_blank">ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments</a>
+        <span class="score">80</span>
+        <span class="subscores">相关 35 · 新颖 23 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">ORGWorld is introduced, a benchmark of 56 simulated company environments, each a full nine-hour workday built around nine business systems, a company handbook, and 15 simulated colleagues, revealing a substantial gap between current frontier agents and the reliability required to carry out organizational work autonomously.</div>
+      <div class="summary">发布 ORGWorld 基准：56 个模拟公司环境各含九小时完整工作日、九套业务系统、公司手册与 15 位模拟同事，考察职责发现、动态重排与跨部门协作，18 个前沿模型中最佳 Claude Fable 5.2 仅解决 69.6% 工作日，13 个低于 20%，暴露自主组织工作的可靠性差距。</div>
+      <div class="tags">
+        
+        <span class="tag">agent benchmark</span>
+        
+        <span class="tag">workplace simulation</span>
+        
+        <span class="tag">multi-agent collaboration</span>
+        
+        <span class="tag">long-horizon</span>
+        
+        <span class="tag">LLM agent</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yingpeng Ma <span class="h-index">h=3</span>, Yifei Leng <span class="h-index">h=4</span>, Yixin Huang <span class="h-index">h=7</span>, Yurun Chen <span class="h-index">h=11</span>, Chiyu Song <span class="h-index">h=5</span>, Shudong Liu, Jianing Zhao, Pu Shi, Xinyi Yang, Yafu Li, Jianhao Yan, Yun Luo, Dehan Kong, Derek F. Wong
+            <span class="h-badge">max h=11</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">University of Macau, NLP2CT Lab</span><span class="affil-badge">Westlake University;Tencent Inc</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05094v1" target="_blank">FoveaFocus: Foveated Width-and-Depth Visual Test-Time Scaling for GUI Grounding</a>
+        <span class="score">79</span>
+        <span class="subscores">相关 34 · 新颖 21 · 质量 24</span>
+        
+        
+      </div>
+      <div class="tldr">FoveaFocus is proposed, a training-free visual test-time scaling framework that unifies parallel width exploration and adaptive depth refinement via coordinate-driven foveated resampling and regulates refinement depth via local verification and a consistency gate.</div>
+      <div class="summary">提出免训练的 GUI 定位视觉测试时扩展框架 FoveaFocus，通过聚类宽度探索、保持全屏上下文的密度扭曲中央凹重采样与一致性门控深度精炼，在四个冻结骨干（7B-32B 与闭源 API）上一致提升定位精度，ScreenSpot-Pro 最高提升 18.47 个百分点（Qwen3-VL-32B 达 76.79%）。</div>
+      <div class="tags">
+        
+        <span class="tag">GUI grounding</span>
+        
+        <span class="tag">test-time scaling</span>
+        
+        <span class="tag">visual agent</span>
+        
+        <span class="tag">coordinate prediction</span>
+        
+        <span class="tag">training-free</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Zihang Li <span class="h-index">h=4</span>, Kean Shi <span class="h-index">h=3</span>, Baobao Chang <span class="h-index">h=15</span>
+            <span class="h-badge">max h=15</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Baobao Chang††thanks:Corresponding author
+(chbb@pku.edu.cn).Affiliation:Peking University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05556v1" target="_blank">DP-Bits: Bounding the Influence of Untrusted Data on AI Agent Planners with Priced Guidance</a>
+        <span class="score">79</span>
+        <span class="subscores">相关 32 · 新颖 25 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">DP-Bits is proposed, which provably bounds the influence of hints by giving each source of untrusted data a budget in bits, measured through a priced guidance protocol, which gives users of agentic systems fine-grained control over the security-utility trade-off, with a provable guarantee.</div>
+      <div class="summary">提出 DP-Bits，用定价引导协议为每份不可信数据源设定比特预算，可证明地限制其对智能体规划器的影响，在 AgentDojo 与 AgentDyn 上 32 比特预算下把自适应攻击成功率压到无防御方案的十分之一以下，同时保留大部分效用，且更强模型在同等预算下解出更多任务。</div>
+      <div class="tags">
+        
+        <span class="tag">prompt injection</span>
+        
+        <span class="tag">agent security</span>
+        
+        <span class="tag">differential privacy</span>
+        
+        <span class="tag">untrusted data</span>
+        
+        <span class="tag">planner</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Nils Lukas <span class="h-index">h=13</span>, Tameem Bakr <span class="h-index">h=3</span>
+            <span class="h-badge">max h=13</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Mohamed bin Zayed University of Artificial Intelligence (MBZUAI)</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04688v1" target="_blank">Paper2Frame: Framework-Conditioned Paper-to-Code Generation with Coding Agents</a>
+        <span class="score">79</span>
+        <span class="subscores">相关 35 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work implements and evaluates 12 papers on three frameworks in federated learning (FL), whose algorithms have a complex structure that spans clients, a server, and communication rounds and proposes Paper2Frame, which implements an algorithm on top of a framework by determining where each element of the algorithm belongs before writing code.</div>
+      <div class="summary">提出框架条件下的论文到代码生成方法 Paper2Frame（先根据框架扩展点与复用组件地图规划每处实现位置再编码）与分项评分器 FrameJudge，在联邦学习三个框架上实现 12 篇论文，运行成功率 94%-100%、算法得分 0.92-0.99，最终精度与官方代码差距在 3.1% 以内。</div>
+      <div class="tags">
+        
+        <span class="tag">paper-to-code</span>
+        
+        <span class="tag">coding agent</span>
+        
+        <span class="tag">framework integration</span>
+        
+        <span class="tag">federated learning</span>
+        
+        <span class="tag">code generation</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Sungmin Kang <span class="h-index">h=2</span>, Seok-Ju Hahn <span class="h-index">h=4</span>, Zhengzhong Tu <span class="h-index">h=6</span>, Kibaek Kim <span class="h-index">h=7</span>
+            <span class="h-badge">max h=7</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Texas A&M University</span><span class="affil-badge">Argonne National Laboratory</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05163v1" target="_blank">From Visual Questions to Execution: Learning Embodied Agents via Evidence-Grounded Agentic Post-Training</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 33 · 新颖 22 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">EviPilot, a VLM trained through a unified code-based harness that connects visual reasoning and environment interaction, improves results over the base VLM using the same harness and establishes visual-question training as a practical route to learning evidence-use capabilities for embodied execution.</div>
+      <div class="summary">提出 EviPilot，通过统一的代码执行框架将视觉推理与环境交互结合，用冷启动SFT加可验证奖励的智能体强化学习训练VLM，在12个视觉基准和闭环具身评测上显著超越基座模型，并零模拟器回放迁移到 VIGIL 和 EmbodiedBench。</div>
+      <div class="tags">
+        
+        <span class="tag">embodied agent</span>
+        
+        <span class="tag">agentic RL</span>
+        
+        <span class="tag">tool use</span>
+        
+        <span class="tag">VLM</span>
+        
+        <span class="tag">code execution</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Zhe Hu <span class="h-index">h=8</span>, Rui Jiang <span class="h-index">h=3</span>, Ying Chen <span class="h-index">h=2</span>, Zhifeng Gu <span class="h-index">h=3</span>, Chunyu Sun <span class="h-index">h=2</span>, Weizhen Li, Lei Yi, Wenwei Zhang, Jing Li, Yixiao Ge
+            <span class="h-badge">max h=8</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Zhe HuAffiliation:The Hong Kong Polytechnic UniversityAffiliation:XPENG Roboticshttps://xpeng-robotics.github.io/EviPilot</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06137v1" target="_blank">Signals, Not Verdicts: Stateful Runtime Protection for Tool-Using Agents</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 32 · 新颖 22 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">Pr PrismGuard, a runtime protection framework built around structured risk signals rather than monolithic verdicts, is presented, letting operators tune blocking strictness or append questions for unseen domains without retraining.</div>
+      <div class="summary">提出 PrismGuard 运行时防护框架，用状态追踪器分离任务意图与执行环境并以零解码token的单次前向输出结构化风险信号，相比基线在多步攻击检测上最高提升 10.60 F1、误报最多降低 22.95 个百分点，且平均延迟仅 138.7 毫秒。</div>
+      <div class="tags">
+        
+        <span class="tag">agent safety</span>
+        
+        <span class="tag">runtime guard</span>
+        
+        <span class="tag">tool-using agent</span>
+        
+        <span class="tag">risk signals</span>
+        
+        <span class="tag">false positive</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Tiancheng Zhu <span class="h-index">h=3</span>, Mingjie Chen <span class="h-index">h=1</span>, Mingxue Zhang <span class="h-index">h=8</span>, Tian Gao <span class="h-index">h=14</span>, Rui Yang <span class="h-index">h=0</span>, Yuxuan Xi, Chaohui Xu, Shifeng Peng, Shuang Huang, Junhua Liu, Cong Liu, Guoping Hu, Kui Ren
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Tiancheng ZhuAffiliation:The State Key Laboratory of Blockchain and Data Security, Zhejiang University, Hangzhou, ChinaAffiliation:Anhui SparkShield Intelligent Technology, Hefei, ChinaEmail:tianchengzhu@zju.edu.cn</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05569v1" target="_blank">See, Plan, Act: Aligning Task Progress and Action Execution in GUI Reinforcement Learning</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 32 · 新颖 21 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">This work proposes SPACE (See-Plan-Act Credit Assignment), a fine-grained credit assignment method that requires no additional evaluation models and stabilizes RL training at 4B and improves average task success over GRPO at 9B and exceeds the reported performance of all compared models across the four benchmarks.</div>
+      <div class="summary">提出 SPACE 细粒度两级信用分配方法，无需额外评估模型即可按任务进度跨步分配信用并在步内用视觉执行反馈校准动作更新，在4B/9B上比 GRPO 平均成功率提升 14.3/5.7 个百分点，9B 在四个移动基准上超越所有对比模型。</div>
+      <div class="tags">
+        
+        <span class="tag">GUI agent</span>
+        
+        <span class="tag">reinforcement learning</span>
+        
+        <span class="tag">credit assignment</span>
+        
+        <span class="tag">GRPO</span>
+        
+        <span class="tag">mobile benchmark</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Run Liu <span class="h-index">h=0</span>, Jiaxin Guo <span class="h-index">h=14</span>, Zhongwang Lun <span class="h-index">h=1</span>, Haosen Dong, Xuyi Yang <span class="h-index">h=3</span>, Chenxu Zhang, KaiKai Wang, Chen Yao, Xiaobin Hu
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Haosen DongAffiliation:Independent Researcher University of Science and Technology of China</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05484v1" target="_blank">Can LLM Agents Program Model Safety? Exploring Autonomous Safety Control in Weight Space</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 31 · 新颖 23 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">This work proposes Autonomous Safety Control, a reusable framework built around a closed-loop hypothesize-experiment-analyze-decide cycle in weight space that weakens alignment on the masked-diffusion LLM LLaDA-8B-Instruct, and restores safety on weakened models without original weights or edit diffs, demonstrating effective bidirectional safety control with limited capability loss.</div>
+      <div class="summary">提出权重空间的自主安全控制框架，让通用LLM智能体以假设-实验-分析-决策闭环自主发现免梯度权重编辑，将 Qwen3.5-2B 的 HarmBench 有害率从 8.81% 提升到 85.53% 而能力仅降 0.85%，并可迁移至 LLaDA 与 Stable Diffusion 及双向恢复安全。</div>
+      <div class="tags">
+        
+        <span class="tag">weight-space editing</span>
+        
+        <span class="tag">agent safety</span>
+        
+        <span class="tag">alignment</span>
+        
+        <span class="tag">closed-loop reasoning</span>
+        
+        <span class="tag">autonomous experiment</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Junchi Chen <span class="h-index">h=4</span>, Changtao Miao <span class="h-index">h=13</span>, Zhenchao Jin, Yuxiao Xiang <span class="h-index">h=1</span>, Kaichao Jiang <span class="h-index">h=0</span>, Haojie Yuan, Qi Chu, Tao Gong, Nenghai Yu
+            <span class="h-badge">max h=13</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Junchi ChenAffiliation:School of Cyber Science and Technology, University of Science and Technology of ChinaAffiliation:Anhui Province Key Laboratory of Digital Security</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04598v1" target="_blank">AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 32 · 新颖 22 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">This work evaluates seven realtime voice agent systems across 420 continuous session runs and introduces AudioAgentBench, a fixed-trace benchmark with six multi-turn tasks, 221 turns of prerecorded audio, golden tool calls, tool schemas, knowledge bases, and matched TTS and human-recorded variants.</div>
+      <div class="summary">提出 AudioAgentBench，用固定音频轨迹、黄金工具调用与防级联重复计分的诊断协议评测多轮语音智能体，发现工具调用准确率最高仅 61.4%、有状态任务中错误级联高达 3.15 倍，揭示被最终成功率掩盖的动作瓶颈。</div>
+      <div class="tags">
+        
+        <span class="tag">voice agent</span>
+        
+        <span class="tag">benchmark</span>
+        
+        <span class="tag">tool use</span>
+        
+        <span class="tag">state tracking</span>
+        
+        <span class="tag">error cascade</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Gardenia Liu <span class="h-index">h=2</span>, Yi-Hao Peng <span class="h-index">h=9</span>, Kamryn Ohly <span class="h-index">h=1</span>, Oliver Johansson <span class="h-index">h=2</span>, Hileamlak Yitayew <span class="h-index">h=1</span>, Jaden Zhang, Grace Li
+            <span class="h-badge">max h=9</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Oliver JohanssonAffiliation:Hileamlak Yitayew, Jaden Zhang, Grace LiAffiliation:The Intelligence Company</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://huggingface.co/papers/2612.06090" target="_blank">SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning</a>
+        <span class="score">76</span>
+        <span class="subscores">相关 29 · 新颖 23 · 质量 24</span>
+        
+        
+      </div>
+      <div class="tldr">SageVLA-A2 is introduced, an embodied foundation model centered on unified any-to-any autoregressive reasoning that adapts via fine-tuning to dexterous embodiments and video demonstrations, and performs well on X2Real, RoboDojo, and WET-OP Bench.</div>
+      <div class="summary">提出 SageVLA-A2 具身基础模型，在统一自回归token空间建模长视觉历史、结构化推理与动作并配轻量流匹配解码器，在约18000小时机器人演示数据上训练后可零样本完成全新操作任务并能在执行中从失败抓取中恢复。</div>
+      <div class="tags">
+        
+        <span class="tag">VLA</span>
+        
+        <span class="tag">embodied foundation model</span>
+        
+        <span class="tag">autoregressive</span>
+        
+        <span class="tag">flow matching</span>
+        
+        <span class="tag">zero-shot</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Haoxiang Ma <span class="h-index">h=3</span>, Jiahao Jiang <span class="h-index">h=2</span>, Liqun He <span class="h-index">h=1</span>, Xiaoxu Xu <span class="h-index">h=6</span>, Yuxiang Zhou <span class="h-index">h=0</span>, Ziyan He, Jiafei Cao, Jiaqi Peng, Hangxu Liu, Guosheng Li, Zhaxizhuoma, Hongtao Zhang, Yili Tang, Yunsong Zhou, Yang Tian, Junhao Cai, Yangkun Zhu, Yuan Gao, Xing Gao, Dongzhan Zhou, Ming Zhou, Chunhua Shen, Yao Mu, Weinan Zhang
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Physical Intelligence Team</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05164v1" target="_blank">GameStation: Benchmarking Multimodal Agents on Long-Horizon Modern Games</a>
+        <span class="score">75</span>
+        <span class="subscores">相关 32 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">GameStation is introduced, a benchmark for fine-grained evaluation of multimodal agents on long-horizon tasks in modern video games and GSH, an extensible harness designed to support reliable agent execution on game tasks spanning hundreds or thousands of interaction rounds.</div>
+      <div class="summary">提出 GameStation，覆盖九款现代游戏130个长时程任务与可扩展执行框架 GSH，评测显示最强多模态模型也难以完成长时程目标、模型间分差超过 40 分，且框架设计显著影响任务表现与决策开销。</div>
+      <div class="tags">
+        
+        <span class="tag">benchmark</span>
+        
+        <span class="tag">long-horizon</span>
+        
+        <span class="tag">multimodal agent</span>
+        
+        <span class="tag">game</span>
+        
+        <span class="tag">harness</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Xiaoran Shang <span class="h-index">h=4</span>, Zhenyu Wu <span class="h-index">h=12</span>, Zonglin Li <span class="h-index">h=4</span>, Tianyao Cai <span class="h-index">h=0</span>, Qizhi Pei <span class="h-index">h=15</span>, Jinjie Gu, Feng Zhao, Lijun Wu
+            <span class="h-badge">max h=15</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Xiaoran ShangAffiliation:University of Science and Technology of ChinaEmail:xiaoranshang@mail.ustc.edu.cn</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04946v1" target="_blank">Predict the Product, Not the Observation: Product-Level World Models for Coding Agents</a>
+        <span class="score">75</span>
+        <span class="subscores">相关 31 · 新颖 23 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">PreVision is proposed, a training approach that internalizes product-level world modeling to guide action selection by writing verified product forecasts into the agent's reasoning at key decision points during training, and shows that learning to forecast product outcomes within the agent's reasoning translates world-model capability into better task completion.</div>
+      <div class="summary">提出 PreVision，让编码智能体在关键决策点内化产品级世界模型预测（官方测试结果与渲染行为）而非下一观测，在 ProWM-Bench 上比纯智能体训练在 SWE-MM 提升 10.4 个百分点、SWE-rebench V2+ScaleSWE 提升 7.7 个百分点，同时改善世界模型预测能力。</div>
+      <div class="tags">
+        
+        <span class="tag">coding agent</span>
+        
+        <span class="tag">world model</span>
+        
+        <span class="tag">SWE-bench</span>
+        
+        <span class="tag">forecasting</span>
+        
+        <span class="tag">reasoning</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Qingyao Li <span class="h-index">h=9</span>, Xinyi Dai <span class="h-index">h=19</span>, Di Yin <span class="h-index">h=5</span>, Xing Sun <span class="h-index">h=7</span>, Weiwen Liu <span class="h-index">h=12</span>, Weinan Zhang, Yong Yu
+            <span class="h-badge">max h=19</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Qingyao LiAffiliation:Shanghai Jiao Tong University, Shanghai, ChinaAffiliation:Tencent Youtu Lab, ChinaCorrespondence to:ly890306@sjtu.edu.cn</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04415v1" target="_blank">InSync: Aligning System 1 and System 2 in Agentic Robotics via Reinforcement Learning</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 29 · 新颖 22 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">InSync is introduced, the first reinforcement learning (RL) framework for agentic robotics to explicitly align System 2 planning with System 1 execution through turn-level feedback and extends GRPO with a world-state verifier that provides rewards at two stages.</div>
+      <div class="summary">提出 InSync，用世界状态验证器在执行前后给 System 2 规划器提供轮次级反馈的强化学习框架，训练效率最高比 GRPO 提升 4.5 倍、未见环境任务成功率至少 1.3 倍且规划不一致减少 3 倍，并可跨低层策略零迁移。</div>
+      <div class="tags">
+        
+        <span class="tag">agentic robotics</span>
+        
+        <span class="tag">System 1/System 2</span>
+        
+        <span class="tag">GRPO</span>
+        
+        <span class="tag">planning</span>
+        
+        <span class="tag">world-state verifier</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Junwei Yu <span class="h-index">h=6</span>, Tsung-Han Wu, Zirui Wang <span class="h-index">h=11</span>, Fangzhou Zhao <span class="h-index">h=1</span>, Guanyou Li <span class="h-index">h=0</span>, Joseph E. Gonzalez, Adam Yala, David M. Chan, XuDong Wang, Trevor Darrell
+            <span class="h-badge">max h=11</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Affiliation:Duke UniversityProject PageCodeModels & Data</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04826v1" target="_blank">OverReach: Permitted MCP Tool Calls That Reach Beyond the Grant</a>
+        <span class="score">74</span>
+        <span class="subscores">相关 31 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">OverReach is presented, a method for measuring what a permitted call returns or changes: policy authors do not see the test cases, benign and violating calls are compared at the policy decision point, and a database oracle decides the outcome.</div>
+      <div class="summary">提出 OverReach 方法测量 MCP 后端「越权」行为，发现请求级网关的最小权限策略仍允许读到他人私有工单或写入跨引用，且良性与违规调用在策略读取的属性上完全相同，现有各类控制手段均留下通道或牺牲正常功能。</div>
+      <div class="tags">
+        
+        <span class="tag">MCP</span>
+        
+        <span class="tag">agent security</span>
+        
+        <span class="tag">authorization</span>
+        
+        <span class="tag">over-reach</span>
+        
+        <span class="tag">tool call</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Nguyen Tran Thanh Lam <span class="h-index">h=0</span>
+            <span class="h-badge">max h=0</span>
+          </div>
+          
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Faculty of Information Technology, Ho Chi Minh City University of Technology and Engineering (HCMUTE), Ho Chi Minh City, Vietnam</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05939v1" target="_blank">ESTA-Mem: Compiling Multi-Agent Trajectories into Auditable Memory for High-Resolution Visual Reasoning</a>
+        <span class="score">73</span>
+        <span class="subscores">相关 30 · 新颖 23 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">Inspired by cognitive science, ESTA-Mem is proposed, an Event-Sourced, Typed, and Auditable Memory system that integrates interaction history into an evolving task state, making memory an active driver of multi-agent visual reasoning.</div>
+      <div class="summary">提出 ESTA-Mem 事件溯源、带类型、可审计的多智能体记忆系统，将观察、候选答案与验证记录显式绑定为演进任务状态，在五个高分辨率基准上比基线在 V* 和 TreeBench 分别提升 2.6 和 4.2 个百分点并超越现有记忆方法。</div>
+      <div class="tags">
+        
+        <span class="tag">memory</span>
+        
+        <span class="tag">multi-agent</span>
+        
+        <span class="tag">high-resolution visual reasoning</span>
+        
+        <span class="tag">provenance</span>
+        
+        <span class="tag">MLLM</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Ziwei Yan <span class="h-index">h=4</span>, Yunkai Dang <span class="h-index">h=3</span>, Tianyu Ding <span class="h-index">h=6</span>, Qi Fan <span class="h-index">h=3</span>, Wenbin Li <span class="h-index">h=8</span>, Yang Gao
+            <span class="h-badge">max h=8</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Ziwei YanAffiliation:School of Intelligence Science and Technology, Nanjing University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05065v1" target="_blank">EDGAR: Experience- and Graph-Guided Recovery for Agentic Reasoning</a>
+        <span class="score">73</span>
+        <span class="subscores">相关 31 · 新颖 21 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work presents EDGAR (Experience- and Graph-guided Agent Recovery), a framework for adaptive recovery with a frozen language model, which achieves the highest average success among the evaluated methods.</div>
+      <div class="summary">提出 EDGAR 自适应恢复框架，用执行依赖图、持久事实账本与学习控制器在继续、回滚、重启间选择，在六个基准上取得最高平均成功率，其记忆与控制器可跨模型骨干迁移并处于精度-延迟前沿。</div>
+      <div class="tags">
+        
+        <span class="tag">error recovery</span>
+        
+        <span class="tag">tool agent</span>
+        
+        <span class="tag">dependency graph</span>
+        
+        <span class="tag">experience memory</span>
+        
+        <span class="tag">controller</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Ruiyi Yang <span class="h-index">h=5</span>, Du Yin <span class="h-index">h=3</span>, Lihuan Li <span class="h-index">h=4</span>, Hao Xue <span class="h-index">h=11</span>, Flora D. Salim <span class="h-index">h=23</span>
+            <span class="h-badge">max h=23</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">University of New South Wales</span><span class="affil-badge">The Hong Kong University of Science and Technology (Guangzhou)</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06161v1" target="_blank">NetHack+: A Configurable Environment for Long-Horizon Agent Research</a>
+        <span class="score">73</span>
+        <span class="subscores">相关 31 · 新颖 19 · 质量 23</span>
+        
+        
+      </div>
+      <div class="tldr">NetHack+, an upgraded game engine with 17 settings for varying game difficulty, 2.1x the throughput of the NetHack Learning Environment (NLE) at 64 games per thread, and integrations into Gym and Prime Intellect's Verifiers are presented.</div>
+      <div class="summary">重构 NLE 推出可配置引擎 NetHack+，支持存档检查点、17项难度设置与现代智能体框架集成，吞吐提升 2.1 倍，配套新指标 BAL 与基于检查点的 Prime-Agent-Explore 搜索，使 BAL_min 达 11.4%，比单次生命基线高 8.6 倍。</div>
+      <div class="tags">
+        
+        <span class="tag">NetHack</span>
+        
+        <span class="tag">long-horizon</span>
+        
+        <span class="tag">environment</span>
+        
+        <span class="tag">checkpointing</span>
+        
+        <span class="tag">search</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jonathan Liu <span class="h-index">h=0</span>, Alex L. Zhang <span class="h-index">h=10</span>, Seth Karten <span class="h-index">h=5</span>
+            <span class="h-badge">max h=10</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Princeton University  Prime Intellect  MITCorresponding author:∗Work done as part of the Prime Intellect Residency.  Correspondence:jonathanliu@princeton.edu</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05647v1" target="_blank">Seg-RSI: Harness-Tool Co-Evolution for Reasoning Segmentation</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 30 · 新颖 22 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">Seg-RSI is proposed, a recursive Harness-Tool Co-Evolution framework that jointly improves an executable agent harness and a trainable segmentation tool while keeping the underlying VLM frozen and shows promising generalization to medical out-of-distribution benchmarks.</div>
+      <div class="summary">提出 Seg-RSI 递归框架，让可执行智能体框架与可训练分割工具在 VLM 冻结下协同进化，在 ReasonSeg 上进化后于四个推理分割基准平均提升 cIoU 4.77、gIoU 2.19 个百分点，并对医学域外基准展现泛化。</div>
+      <div class="tags">
+        
+        <span class="tag">reasoning segmentation</span>
+        
+        <span class="tag">co-evolution</span>
+        
+        <span class="tag">tool use</span>
+        
+        <span class="tag">agent harness</span>
+        
+        <span class="tag">domain generalization</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Xingyu Qian <span class="h-index">h=2</span>, Jiayang Xu <span class="h-index">h=0</span>, Yuelin Zhang <span class="h-index">h=3</span>, Songyou Li <span class="h-index">h=5</span>, Yufei Li, Jiacheng Cen, Dan Shen, Wenbing Huang
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Xingyu QianAffiliation:Renmin University of China</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05599v1" target="_blank">Learning Along the Way: Student-State Supervision for Interactive Gigapixel Pathology Image Reasoning</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 29 · 新颖 22 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">Across five WSI tasks, STAGER's student-state supervision outperforms teacher-trajectory imitation on both 9B and 4B agents, and Behavioral and fixed-evidence analyses suggest that these gains extend beyond evidence selection to more effective reasoning and decision-making from visual observations.</div>
+      <div class="summary">提出 STAGER 学生状态对齐训练框架，用冻结检索器解耦空间定位并在学生实际访问状态上提供教师指导再加 GRPO 强化，在五个千兆像素病理任务上超越教师轨迹模仿，9B 智能体 Macro 准确率达 44.77%，接近未适配的 35B 模型。</div>
+      <div class="tags">
+        
+        <span class="tag">gigapixel WSI</span>
+        
+        <span class="tag">pathology</span>
+        
+        <span class="tag">student-state training</span>
+        
+        <span class="tag">GRPO</span>
+        
+        <span class="tag">visual reasoning</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yicong Wu <span class="h-index">h=1</span>, Mingyuan Li <span class="h-index">h=6</span>, Hans Moen <span class="h-index">h=2</span>, Shaoxiong Ji <span class="h-index">h=5</span>
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Shaoxiong JiAffiliation:†{\dagger}University of Turku,§\lx@sectionsignELLIS Institute Finland,¶\lx@paragraphsignAalborg UniversityAffiliation:Emails:{yicowu, mingyuan.li, shaoxiong.ji}@utu.fi, hmoen@dcm.aau.dk</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05412v1" target="_blank">When Action History Overrides Vision: Understanding and Mitigating Late-Layer Copying in Multimodal Game Agents</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 31 · 新颖 21 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">To suppress stale copying without freezing other action channels, LoRA adapters are trained on paired histories with counterfactual loss masked to the changing channel.</div>
+      <div class="summary">揭示多模态游戏智能体中少数晚期注意力头驱动的「动作历史覆盖视觉」复制现象，用掩码反事实损失的 LoRA 适配器抑制后，OpenHA-7B 在 Minecraft 闭环从 12/27 提升到 21/27，且迁移到 ViZDoom 后空放率从 51.1% 降到 4.6%。</div>
+      <div class="tags">
+        
+        <span class="tag">VLA</span>
+        
+        <span class="tag">attention heads</span>
+        
+        <span class="tag">copying</span>
+        
+        <span class="tag">LoRA</span>
+        
+        <span class="tag">game agent</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Zhecheng Hu <span class="h-index">h=1</span>, Yuanyi Xu <span class="h-index">h=2</span>, Siyu Li <span class="h-index">h=0</span>, Zhixu Li <span class="h-index">h=3</span>, Wei Wang <span class="h-index">h=0</span>
+            <span class="h-badge">max h=3</span>
+          </div>
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05205v1" target="_blank">CamAct: From Personal Visual Memories to Actions</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 31 · 新颖 20 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">CAMACT-CLAR is introduced, an agent harness that tracks candidate photos, changes in user requirements, and action receipts returned by tools after each interaction to guide the next step and introduces CamAct, a benchmark for agents that work with personal photo albums.</div>
+      <div class="summary">提出 CamAct 基准评测智能体利用个人相册完成沟通、整理与规划类 400 个任务，并设计 CAMACT-CLAR 执行框架跟踪候选照片、需求变化与工具回执，用 DeepSeek Flash 达到 69.25% 通过率，比最强框架高 10.75 个百分点且更省 token。</div>
+      <div class="tags">
+        
+        <span class="tag">personal agent</span>
+        
+        <span class="tag">photo album</span>
+        
+        <span class="tag">benchmark</span>
+        
+        <span class="tag">visual memory</span>
+        
+        <span class="tag">tool feedback</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Sihan Yang <span class="h-index">h=9</span>, Junhao Wang <span class="h-index">h=4</span>, Binxiao Xu <span class="h-index">h=4</span>, Ning Ding <span class="h-index">h=2</span>, Zhiyuan Feng <span class="h-index">h=0</span>, Chengqi Duan, Zhekai Chen, Bohan Zeng, Yuheng Li, Wentao Zhang, Yehui Tang
+            <span class="h-badge">max h=9</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Ning DingAffiliation:Samsung Research*Equal contribution.‡Corresponding authors.Project Page:https://hhankyangg.github.io/camact-page/Code:https://github.com/Hhankyangg/camact</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05593v1" target="_blank">PvP: Intent-Conditioned Anomaly Detection Against Tool Poisoning Attacks in Agentic AI</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 32 · 新颖 19 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work introduces the first contextual anomaly detection approach for agentic AI planning by building on the Plan-then-Execute (Plan-and-Act) pattern, which separates task planning from its step-by-step execution.</div>
+      <div class="summary">提出首个面向智能体规划阶段工具投毒的意图条件化上下文异常检测方法 PvP，用句向量与 kNN 聚类量化工具语义、相关性与一致性特征，在 7543 条计划数据上达到 91.7% TPR（5.1% FPR），AUC-ROC 0.963。</div>
+      <div class="tags">
+        
+        <span class="tag">tool poisoning</span>
+        
+        <span class="tag">anomaly detection</span>
+        
+        <span class="tag">agent security</span>
+        
+        <span class="tag">intent</span>
+        
+        <span class="tag">plan-and-act</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Max de Leeuw <span class="h-index">h=12</span>, Cristoffer Leite <span class="h-index">h=3</span>, Indika Kumara <span class="h-index">h=12</span>
+            <span class="h-badge">max h=12</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Max de LeeuwAffiliation:Tilburg University, NetherlandsAffiliation:Eindhoven University of Technology, NetherlandsAffiliation:Jheronimus Academy of Data Science, Netherlands</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05227v1" target="_blank">PandaProbe: Agents That Learn from Mistakes by Revising Their Own Rules</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 31 · 新颖 20 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">This work compares a baseline agent with the same agent using PandaProbe across four open-weight models, all three $\tau^2$-bench domains, and a 10-task Terminal-Bench sample, with four trials per task, relying primarily on forward validation to preserve each benchmark's original setup.</div>
+      <div class="summary">提出开源平台 PandaProbe，把追踪、评测与反思串联让智能体自查失败并提议修改自身操作规则，规则需经配对验证才生效，在 16 组配对比较中全部优于基线（如 Kimi K2.5 在零售域 pass^4 从 7.9% 升到 21.1%），但模型开销增至 2.81 倍、耗时中位增至 7.22 倍。</div>
+      <div class="tags">
+        
+        <span class="tag">self-improvement</span>
+        
+        <span class="tag">reflection</span>
+        
+        <span class="tag">rule revision</span>
+        
+        <span class="tag">evaluation</span>
+        
+        <span class="tag">tracing</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Sina Tayebati <span class="h-index">h=9</span>
+            <span class="h-badge">max h=9</span>
+          </div>
+          
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04824v1" target="_blank">Causal Claim-to-Trust Graph: Calibrating Long-Horizon Trust from Claim-Level Failure Provenance</a>
+        <span class="score">72</span>
+        <span class="subscores">相关 31 · 新颖 21 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">A Causal Claim-to-Trust Graph is proposed that extends claim-level provenance with failure cause, persistence, scope and resolution state, and a matched counterfactual benchmark is built in which the subagent, task, wrong recommendation and rejection are held fixed and only the cause changes.</div>
+      <div class="summary">提出因果声明-信任图，将失败原因、持续性与作用域纳入子智能体信任状态，并构建配对反事实基准 CausalTrustBench，显示因果感知更新将信任校准误差从 0.068 降到 0.024、降低委派遗憾，但准确率提升有限。</div>
+      <div class="tags">
+        
+        <span class="tag">trust calibration</span>
+        
+        <span class="tag">multi-agent</span>
+        
+        <span class="tag">provenance</span>
+        
+        <span class="tag">failure attribution</span>
+        
+        <span class="tag">benchmark</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Anand Ramaswamy Jayshree <span class="h-index">h=0</span>, Ritvij Sharma <span class="h-index">h=0</span>, Ekansh Agrawal <span class="h-index">h=0</span>, Shanduojiao Jiang <span class="h-index">h=2</span>
+            <span class="h-badge">max h=2</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Anand Ramaswamy JayshreeAffiliation:University of Arizona</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05608v1" target="_blank">PRProducer: Automated Video Creation with a Human-Like Creative Workflow</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 30 · 新颖 21 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">PRProducer is introduced, an automated video creation system that follows the creative workflow of professional editors and outperforms existing methods across diverse video creation and composition tasks, enabling non-specialists to create high-quality, editable videos.</div>
+      <div class="summary">提出PRProducer系统，模拟专业剪辑师的创作流程，通过素材收集、层级序列组织、编辑规划和工具调用四个组件自动产出可编辑视频项目，并构建含10,504个带操作轨迹项目的CreativePR数据集，实验表明其在多样化视频创作任务上优于现有方法。</div>
+      <div class="tags">
+        
+        <span class="tag">video creation</span>
+        
+        <span class="tag">tool use</span>
+        
+        <span class="tag">editing workflow</span>
+        
+        <span class="tag">dataset</span>
+        
+        <span class="tag">multimodal agent</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Tingshu Mou <span class="h-index">h=2</span>, Jiayu Li, Xincheng Shuai <span class="h-index">h=6</span>, Wei Cheng <span class="h-index">h=12</span>, Yixiao Fang <span class="h-index">h=4</span>, Xianfang Zeng, Yuchen Zhang, Yiying Yang, Tiehua Zhang, Gang Yu, Xingjun Ma
+            <span class="h-badge">max h=12</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Tingshu MouAffiliation:Fudan UniversityAffiliation:StepFun</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04935v1" target="_blank">PingParty: Real-Time Coordination of Embodied Agent Teams</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 28 · 新颖 21 · 质量 22</span>
+        
+        
+      </div>
+      <div class="tldr">PingParty is introduced, a benchmark that tests the behavior for collaborative tasks when the world keeps running while multiple agents decide, where the action of an agent is based on an expired world state due to its own decision latency.</div>
+      <div class="summary">提出PingParty实时多智能体协作基准，在世界不停止运行的120Hz平台跳跃游戏和1Hz魔兽世界团本中系统评估决策延迟的影响，发现LLM推理模式与快速打分模式各有优劣、所有模式在强耦合实时场景中崩溃，揭示决策延迟是实时协作的核心障碍。</div>
+      <div class="tags">
+        
+        <span class="tag">multi-agent collaboration</span>
+        
+        <span class="tag">real-time</span>
+        
+        <span class="tag">decision latency</span>
+        
+        <span class="tag">benchmark</span>
+        
+        <span class="tag">embodied agents</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Yunwei Jiang <span class="h-index">h=1</span>, Fanrui Zhang <span class="h-index">h=13</span>, Kang He <span class="h-index">h=6</span>, Zizhen Li <span class="h-index">h=6</span>, Jianwen Sun <span class="h-index">h=6</span>, Yukang Feng, Yufei Zheng, Hongyi Xin, Kaipeng Zhang
+            <span class="h-badge">max h=13</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Shanghai Jiao Tong University</span><span class="affil-badge">University of Science and Technology of China</span><span class="affil-badge">Wuhan University</span><span class="affil-badge">Nankai University</span><span class="affil-badge">Shanda Group</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05645v1" target="_blank">E2Mem: Learning to Evolve Agentic Memory Efficiently via Reasoning within Semantic Boundaries</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 32 · 新颖 21 · 质量 18</span>
+        
+        
+      </div>
+      <div class="tldr">E2Mem redefines the basic memory unit from isolated chunks to segments partitioned by semantic boundaries, ensuring semantic continuity and preserving information integrity during memory construction, and introduces a reasoning-driven memory construction mechanism that empowers agents to autonomously explore optimal memory construction strategies, replacing rigid pre-defined constraints.</div>
+      <div class="summary">提出E2Mem，将智能体记忆单元从固定片段改为语义边界切分的段落，并通过强化学习驱动「先思考再记忆」的自主记忆构建策略，在LongMemEval上实现2.7倍上下文压缩同时准确率提升4.1%~47.0%。</div>
+      <div class="tags">
+        
+        <span class="tag">agent memory</span>
+        
+        <span class="tag">reinforcement learning</span>
+        
+        <span class="tag">context compression</span>
+        
+        <span class="tag">semantic segmentation</span>
+        
+        <span class="tag">long-horizon reasoning</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Haoyue Zhang <span class="h-index">h=4</span>, Zeyu Liu <span class="h-index">h=0</span>, Jinghe Zhao <span class="h-index">h=0</span>, Hualei Zhang <span class="h-index">h=2</span>, Jie Zhang, Song Guo
+            <span class="h-badge">max h=4</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Haoyue Zhang††thanks:These authors contributed equally to this work.Affiliation:The Hong Kong University of Science and Technology{hzhangex, hzhangfz}@connect.ust.hk, xiaosong16.ma@connect.polyu.hkEmail:csejzhang@</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04896v1" target="_blank">PAT: A Local Physical Agent That Teaches Its Own VLA</a>
+        <span class="score">71</span>
+        <span class="subscores">相关 28 · 新颖 22 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">PAT is a local physical agent that trains its VLA inside this hierarchy, where executor self-bootstrapping teaches the VLA to carry out the orchestrator's subgoals, and orchestrator distillation trains a local vision-language model to serve as the orchestrator so that the agent needs no cloud API.</div>
+      <div class="summary">提出PAT本地物理智能体，通过执行器自举（用自身成功轨迹微调VLA）和编排器蒸馏（本地VLM作为编排器）在分层架构内训练VLA，无需专家示范和云API，在八个基准上比单独VLA最高提升21.5个百分点。</div>
+      <div class="tags">
+        
+        <span class="tag">VLA</span>
+        
+        <span class="tag">self-bootstrapping</span>
+        
+        <span class="tag">embodied agent</span>
+        
+        <span class="tag">hierarchical planning</span>
+        
+        <span class="tag">local model</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Juyi Lin <span class="h-index">h=5</span>, Siyuan Ma <span class="h-index">h=14</span>, Yu Qi <span class="h-index">h=7</span>, Jingwu Luo <span class="h-index">h=1</span>, Xiaomeng Yang <span class="h-index">h=7</span>, Chence Yang, Sen Fang, Geng Yuan, Yanzhi Wang
+            <span class="h-badge">max h=14</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Yu QiAffiliation:Northeastern University</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06002v1" target="_blank">RLVR Makes Agents Win More, but Not Necessarily Reason More Reliably</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 28 · 新颖 21 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">The limits of RLVR are clarified in producing reasoning that remains reliable throughout an interaction, even when it appears plausible, and where multi-turn oversight and efforts to recover trace reliability should focus are identified.</div>
+      <div class="summary">系统评估RLVR训练的交互式智能体的推理轨迹可靠性，从观察接地、推理-动作一致性和时间一致性三个维度发现任务性能提升不等于推理更可靠、可靠性随交互轮次下降且失败后常保留过时信念，指出多轮监督应关注后期轮次和失败后的推理。</div>
+      <div class="tags">
+        
+        <span class="tag">RLVR</span>
+        
+        <span class="tag">reasoning reliability</span>
+        
+        <span class="tag">agent oversight</span>
+        
+        <span class="tag">multi-turn interaction</span>
+        
+        <span class="tag">trace evaluation</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Wenhao Lu <span class="h-index">h=7</span>, Josua Spisak <span class="h-index">h=4</span>, Jae Hee Lee <span class="h-index">h=10</span>, Stefan Wermter <span class="h-index">h=5</span>
+            <span class="h-badge">max h=10</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Stefan WermterUniversity of HamburgEmail:stefan.wermter@uni-hamburg.de</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05225v1" target="_blank">SHARK: A Sequential Head for Agentic Roadmaps over Evolving ToolKits</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 31 · 新颖 19 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">SHARK is introduced, an executor-grounded planner that shares the target model's frozen backbone that provides executor-compatible global guidance and replay-free adaptation for evolving multi-tool agents.</div>
+      <div class="summary">提出SHARK规划器，与目标执行器共享冻结骨干并用紧凑序列头生成非约束性工具调用路线图，通过递归充分统计量更新免回放地适应新工具，在三个执行器家族上六项设置中五项领先、最高超基线6.64个百分点。</div>
+      <div class="tags">
+        
+        <span class="tag">function calling</span>
+        
+        <span class="tag">planning</span>
+        
+        <span class="tag">tool learning</span>
+        
+        <span class="tag">continual adaptation</span>
+        
+        <span class="tag">shared backbone</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Shuquan Man <span class="h-index">h=1</span>, Huiping Zhuang <span class="h-index">h=1</span>
+            <span class="h-badge">max h=1</span>
+          </div>
+          
+          
+            
+          
+            
+          
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04649v1" target="_blank">Separating Injection Presence from Executor Compromise in Residual-Stream Probes of Multi-Agent LLM Pipelines</a>
+        <span class="score">70</span>
+        <span class="subscores">相关 30 · 新颖 19 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">The extent to which model activations provide information beyond the experimental conditions varies across models, suggesting that probe-based monitors should be evaluated on their ability to predict unauthorized actions rather than solely on their ability to detect injections.</div>
+      <div class="summary">对多智能体LLM流水线中的间接提示注入进行析因分析，区分注入存在、传播与执行三个阶段，发现残差流探针可高精度检测注入（AUROC 0.91~0.94）但预测是否执行增益有限，仅设计因素就能以AUROC 0.898预测执行，呼吁监控器应以预测未授权动作而非仅检测注入来评估。</div>
+      <div class="tags">
+        
+        <span class="tag">prompt injection</span>
+        
+        <span class="tag">multi-agent security</span>
+        
+        <span class="tag">activation probing</span>
+        
+        <span class="tag">LLM pipeline</span>
+        
+        <span class="tag">AI safety</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Mariame Diabate <span class="h-index">h=3</span>, Oudoum Ali Houmed <span class="h-index">h=1</span>, Eyiara Oladipo <span class="h-index">h=2</span>, Ifeoluwa Jayeola <span class="h-index">h=0</span>, Elena Ajayi <span class="h-index">h=1</span>, Chijioke Ubajaka, Anagha Late, Lawrence Wagner
+            <span class="h-badge">max h=3</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Ifeoluwa JayeolaAffiliation:Elena Ajayi   Chijioke Ubajaka   Anagha Late   Lawrence WagnerAffiliation:Black in AI Safety and Ethics (BASE)Email:lawrence@baseresearch.org</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+  </div>
+  
+  <div class="category" id="cat-5">
+    <h2>底层视觉 (3)</h2>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.05207v1" target="_blank">PLSS-UDA: Pseudo-Label Self-Selection for Unsupervised Domain Adaptive Image Deblurring</a>
+        <span class="score">78</span>
+        <span class="subscores">相关 37 · 新颖 21 · 质量 20</span>
+        
+        
+      </div>
+      <div class="tldr">This is the first work to systematically apply Mean Teacher-based pseudo-labeling to cross-domain deblurring, and adopts a Mean-Teacher architecture to generate reliable pseudo-labels for unlabeled target domain data, enabling progressive and robust refinement of deblurring outputs across different domains.</div>
+      <div class="summary">提出 PLSS-UDA，基于「Mean Teacher」的无监督域自适应盲去模糊框架，通过伪标签自选择机制（借助无参考质量评估筛选高质量伪标签）与亮度一致性损失抑制噪声伪标签和色彩失真，在多个跨域基准上取得 SOTA 去模糊性能。</div>
+      <div class="tags">
+        
+        <span class="tag">image deblurring</span>
+        
+        <span class="tag">unsupervised domain adaptation</span>
+        
+        <span class="tag">pseudo-label</span>
+        
+        <span class="tag">Mean Teacher</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Jie Zhang <span class="h-index">h=3</span>, Sishi Zhu <span class="h-index">h=3</span>, Xiao Luo <span class="h-index">h=6</span>, Xuming He <span class="h-index">h=2</span>, Weijia Wen <span class="h-index">h=4</span>
+            <span class="h-badge">max h=6</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Jie ZhangAffiliation:The Hong Kong University of Science and Technology (Guangzhou), Guangzhou, ChinaEmail:jzhang151@connect.hkust-gz.edu.cn</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.06155v1" target="_blank">Preference-guided Pareto enhancement for complementary low-light object detection</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 34 · 新颖 22 · 质量 21</span>
+        
+        
+      </div>
+      <div class="tldr">A detector-aware multiobjective framework that formulates a lightweight zero-reference light- and contrast-enhancement network as a six-objective problem and uses preference-guided Pareto exploration to generate multiple representations of the same low-light image is proposed.</div>
+      <div class="summary">提出面向检测器的多目标低光增强框架，将轻量零参考 LE-CE 网络建模为六目标问题并用偏好引导的 Pareto 探索生成互补增强表示，在 ExDark、DarkFace、LLVIP 上取得更高的目标恢复率与融合 YOLO11n 检测 mAP。</div>
+      <div class="tags">
+        
+        <span class="tag">low-light enhancement</span>
+        
+        <span class="tag">multi-objective optimization</span>
+        
+        <span class="tag">object detection</span>
+        
+        <span class="tag">Pareto</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Augustina C. Amakor <span class="h-index">h=2</span>, Sebastian Peitz <span class="h-index">h=5</span>
+            <span class="h-badge">max h=5</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Sebastian Peitz††thanks:Augustina C. Amakor and Sebastian Peitz are with the Scientific Machine Learning Group at the Department of Computer
+Science, Paderborn University, Paderborn, Germany
+(e-mail: augustina.chidinma.amako@uni-paderborn.de; sebastian.peitz@uni-paderborn.de).</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+    <div class="paper">
+      <div class="paper-title">
+        <a href="https://arxiv.org/abs/2612.04965v1" target="_blank">CAMSR: Content-Aware State Space Model for Lightweight Image Super-Resolution</a>
+        <span class="score">77</span>
+        <span class="subscores">相关 35 · 新颖 21 · 质量 21</span>
+        <span class="venue">IEEE Transactions on Artificial Intelligence</span>
+        
+      </div>
+      <div class="tldr">CAMSR is proposed, a non-causal lightweight SR model based on Mamba that achieves similar content perception while using fewer parameters and achieves superior performance compared with state-of-the-art methods while using fewer parameters.</div>
+      <div class="summary">提出轻量非因果 Mamba 超分模型 CAMSR，用内容感知序列生成器聚类相似特征 token 并重排序列，配合内容感知状态空间方程与空间/通道注意力，在保持低参数量的同时超越 SOTA 多方向扫描方案的重建质量与效率。</div>
+      <div class="tags">
+        
+        <span class="tag">image super-resolution</span>
+        
+        <span class="tag">Mamba</span>
+        
+        <span class="tag">state space model</span>
+        
+        <span class="tag">lightweight</span>
+        
+      </div>
+      <div class="authors">
+        
+          <div class="author-names">
+            Xiaoyan Lei <span class="h-index">h=2</span>, Biao Luo <span class="h-index">h=4</span>, Wenlong Zhang <span class="h-index">h=3</span>, Weifeng Cao <span class="h-index">h=3</span>
+            <span class="h-badge">max h=4</span>
+          </div>
+          
+          
+            
+              
+            
+          
+            
+          
+            
+          
+            
+          
+          
+          <div class="author-affiliations">
+            <span class="affil-badge">Weifeng Cao††thanks:Xiaoyan Lei and Biao Luo are with the School of Automation, Central South University, Changsha 410083, China. (e-mail: xyan_lei@163.com; biao.luo@hotmail.com)††thanks:Wenlong Zhang is with the Shanghai Artificial Intelligence Laboratory, Shanghai 200233, China. (e-mail: zhangwenlong@pjlab.org.cn)††thanks:Weifeng Cao is with the School of Electrical and Information Engineering, Zhengzhou University of Light Industry, Zhengzhou 450002, Henan, China. (e-mail: weifeng_cao@163.com)</span>
+          </div>
+          
+        
+      </div>
+    </div>
+    
+  </div>
+  
+</main>
+</div>
+
+<script>
+(function() {
+  var sections = document.querySelectorAll('.category, .summary-section');
+  var links = document.querySelectorAll('.sidebar-nav a');
+  if (!sections.length || !links.length) return;
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        links.forEach(function(l) { l.classList.remove('active'); });
+        var id = entry.target.id;
+        var active = document.querySelector('.sidebar-nav a[href="#' + id + '"]');
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -60% 0px' });
+
+  sections.forEach(function(s) { observer.observe(s); });
+})();
+</script>
+</body>
+</html>
